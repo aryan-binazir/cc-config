@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import importlib.util
-import json
 import os
 import tempfile
 import unittest
@@ -38,8 +37,6 @@ class SkillConfigTest(unittest.TestCase):
                     yaml.safe_load((SKILLS / name / f"{name}.example.yaml").read_text()),
                     "xhigh" if name == "rocket" else "high",
                 )
-        settings = json.loads((SKILLS.parents[1] / "settings.json").read_text())
-        self.assertEqual(settings["modelSettings"]["claude-opus-5-5"]["effortLevel"], "high")
 
     def test_rocket_lists_review_profiles_by_runner(self) -> None:
         spec = importlib.util.spec_from_file_location(

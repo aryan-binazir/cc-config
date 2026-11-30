@@ -30,4 +30,4 @@ Before work here, confirm the repo is wired in. For each gap, hand Ar the exact 
 ## Verify
 
 - `make -C agent-hooks check` for any change under `agent-hooks/`.
-- `python3 -m unittest discover tests` for any change to a skill.
+- `uv run --no-project --python '>=3.11' --with pyyaml python -m unittest discover tests` for any change to a skill.
