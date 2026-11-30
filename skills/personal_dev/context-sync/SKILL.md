@@ -5,7 +5,7 @@ description: Post a final status comment on the Jira or Linear issue that owns t
 
 # Context Sync
 
-The deliverable is exactly one concise final status comment on the owning ticket. Ticket descriptions, labels, fields, assignees, priorities, workflow status, `_scratch/_context` files, PRs, commits, and code stay untouched; edit ticket metadata only on explicit request.
+The deliverable is exactly one concise final status comment on the owning ticket. Ticket descriptions, labels, fields, assignees, priorities, workflow status, PRs, commits, and code stay untouched; edit ticket metadata only on explicit request.
 
 ## Target Detection
 

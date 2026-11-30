@@ -103,9 +103,6 @@ Read the full issue body (for no-ticket work, the task is the source of
 truth), then the repo's instructions, relevant code, tests, docs, and git state
 until the goal, accepted behavior, boundaries, and validation target are clear.
 
-When repo rules require `_scratch/_context/<ticket-key>.md`, key it by the
-issue or, for no-ticket work, the task slug.
-
 ## 2. Align
 
 When the conversation already settled the task, state the problem, outcome,

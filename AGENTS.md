@@ -5,11 +5,6 @@
 - Ask questions during planning. During execution, make reasonable assumptions and state them.
 - If a decision is a one-way door, i.e. going through it would be exceptionally hard to back out of, or changes user-facing behavior/scope, stop and ask. Two-way doors present far less risk to merge, since they can easily be reverted.
 
-# Workflow
-- I work tickets in worktrees, keep ticket/worktree context in `_scratch/CONTEXT.md`.
-- Skip context files entirely for one-off explorations, quick scripts, and questions, or if we aren't in a worktree.
-- Keep the active context file current when plans, assumptions, or decisions change; delete stale notes rather than accumulating them.
-
 # Engineering
 - Done means verified: run the project's typecheck/lint and relevant tests before declaring work complete. Report failures honestly.
 - Prefer the simplest solution that works. If you see a simpler approach than what I asked for, propose it.

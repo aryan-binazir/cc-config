@@ -53,9 +53,7 @@ authed (`gh auth status`), each configured runner on `PATH` with
 non-interactive auth, and the tree state (`git status -sb`). Stop on any gap.
 
 Read repo rules (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`, nearby workflow
-rules) before writing a PR title or body. If repo rules keep a
-`_scratch/_context` file, update it as review fixes, decisions, and final
-review state change.
+rules) before writing a PR title or body.
 
 ## Branch State
 
