@@ -83,8 +83,9 @@ jump_to_file() {
     nvim --server "$socket" --remote-expr 1 >/dev/null 2>&1 && break
     sleep 0.05
   done
-  local path=${file_path//\'/\'\'}
-  local root=${repo_root//\'/\'\'}
+  local q="'"
+  local path=${file_path//$q/$q$q}
+  local root=${repo_root//$q/$q$q}
   local workspace="(function()
   vim.api.nvim_set_current_dir(_A)
   local cc = package.loaded.claudecode
@@ -94,10 +95,10 @@ jump_to_file() {
   end
 end)()"
   local jump="if resolve(expand('%:p')) !=# resolve('$path') | execute 'edit ' .. fnameescape('$path') | endif"
-  jump+=" | call luaeval('${workspace//\'/\'\'}', '$root')"
+  jump+=" | call luaeval('${workspace//$q/$q$q}', '$root')"
   [ -n "$line" ] && jump+=" | call cursor($line, ${column:-1}) | normal! zz"
   nvim --server "$socket" --remote-send '<C-\><C-N>'
-  nvim --server "$socket" --remote-expr "execute('${jump//\'/\'\'}')" >/dev/null
+  nvim --server "$socket" --remote-expr "execute('${jump//$q/$q$q}')" >/dev/null
 }
 
 if [ "$print_only" -eq 0 ] && [ "${HERDR_ENV:-}" = 1 ]; then

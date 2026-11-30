@@ -5,6 +5,7 @@ import os
 import socket
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -27,7 +28,7 @@ def wait_for(predicate, timeout: float = 5.0):
 @unittest.skipUnless(shutil.which("tmux") and shutil.which("nvim"), "needs tmux and nvim")
 class TmuxSplitTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.tmp = Path(tempfile.mkdtemp(prefix="nvim-skill-"))
+        self.tmp = Path(tempfile.mkdtemp(prefix="nvim-skill-")).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.repo = self.tmp / "repo"
         self.repo.mkdir()
@@ -36,7 +37,10 @@ class TmuxSplitTest(unittest.TestCase):
         bin_dir = self.tmp / "bin"
         bin_dir.mkdir()
         # pane_current_command reports the executable name, so a renamed sleep poses as the agent.
-        os.symlink(shutil.which("sleep"), bin_dir / "pi")
+        # A copy, since macOS tmux names a symlink's target; macOS kills the copy until it is re-signed.
+        shutil.copy(shutil.which("sleep"), bin_dir / "pi")
+        if sys.platform == "darwin":
+            subprocess.run(["codesign", "-s", "-", "-f", str(bin_dir / "pi")], check=True, capture_output=True)
         self.socket = str(self.tmp / "tmux.sock")
         self.env = {
             **{k: v for k, v in os.environ.items() if not k.startswith(("TMUX", "HERDR"))},
@@ -331,7 +335,7 @@ esac
 @unittest.skipUnless(shutil.which("jq"), "needs jq")
 class HerdrSplitTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.tmp = Path(tempfile.mkdtemp(prefix="nvim-skill-herdr-"))
+        self.tmp = Path(tempfile.mkdtemp(prefix="nvim-skill-herdr-")).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         (self.tmp / "a.txt").write_text("a\n" * 5)
         bin_dir = self.tmp / "bin"
