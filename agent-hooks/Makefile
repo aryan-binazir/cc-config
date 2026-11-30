@@ -18,7 +18,8 @@ check:
 install: build
 	test "$$(basename "$(BIN)")" = agent-hooks
 	echo '{}' | ./bin/agent-hooks pre
-	install -D -m 0755 bin/agent-hooks "$(BIN)"
+	install -d "$(dir $(BIN))"
+	install -m 0755 bin/agent-hooks "$(BIN)"
 	"$(BIN)" install
 
 uninstall:
