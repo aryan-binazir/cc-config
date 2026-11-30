@@ -16,6 +16,7 @@ delete its name there and run `make install`.
 | `block-agy` | Running agy / antigravity / acg in any mode: directly, through a wrapper or nested shell, as an argument to `tmux`, `ssh`, and the like, or when agy is named in text that feeds a command the hook cannot read | none |
 | `draft-prs` | `gh pr create` without `--draft`, or with `--web` | none |
 | `pr-assignee` | `gh pr create` without `--assignee` / `-a` | none |
+| `pr-body` | `gh pr create`, or `gh pr edit --body`/`--body-file`, whose body lacks a `## ` section of the installed `pr` skill's template. The skill is looked up in `~/.claude/skills`, `~/.codex/skills`, `~/.pi/agent/skills` (agy: `~/.gemini/config/skills`); with none installed, any body passes. A body from an expansion or an unreadable file passes | `pr-body` |
 | `no-admin-merge` | `gh pr merge --admin`, and `PUT …/pulls/N/merge` through `gh api` | none |
 | `merge-head-match` | `gh pr merge` without `--match-head-commit <sha>` | none |
 | `no-production` | Pushing to, merging into, force-updating, resetting, or deleting a `production` branch, including `gh pr merge` into production | `production` |
@@ -113,7 +114,7 @@ The hooks run on every tool call, so:
 - `git` and `gh` run only for git/gh commands that need repository state. Their results are cached within the call. Lookups are skipped once a hook has blocked, and, for the rest of one hook's check of one command, once a lookup has had no answer; a "Could not check" block names that first lookup.
 - A git subcommand that git itself ships (`status`, `log`, `diff`, …) never needs an alias lookup. Any other costs one `git config` call per alias level it follows, except a level the command sets with `-c`.
 
-`make check` prints the first two rows. Measured end to end on the built binary, process start included, with all ten hooks on:
+`make check` prints the first two rows. Measured end to end on the built binary, process start included, with all eleven hooks on:
 
 | Calls | p50 | p99 |
 | --- | --- | --- |

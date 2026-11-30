@@ -16,13 +16,11 @@
 - Branches for Jira-backed work should be named `amb/XXXX-XXX`, where `XXXX-XXX` is the Jira issue key.
 - Commit message format: `type(PROJECT): description` (e.g. `fix(BBA): Added logging package`). Use only the Jira project key, not the full ticket key. Types: `feat`, `fix`, `chore`, `refactor`, `test`, `docs`, `build`, `ci`, `revert`. If there is no ticket, use `type(no-ticket): description`.
   - The ticket's overall purpose sets the type, and it stays the same across every commit and the PR title for that ticket, because CI checks it. A stack is one larger change split for review, so a `refactor` commit inside a `feat` ticket is still `feat`. Check existing commits on the branch before committing.
-- Use the pr skill when creating pull requests.
-- If ticketed, end the PR body with `<Type> <ticket ID>` (`Fixes` for `fix`, otherwise capitalize the commit type).
-- PR descriptions use this structure. Testing is optional — omit if not applicable:
+- Write PR bodies with the `pr` skill when it is installed; otherwise use this structure, with Testing optional:
   ### Problem
   ### Changes
   ### Decisions
   ### Testing
   How it was tested, or how to test it.
-  Follow this with a collapsed `<details>` block titled "Agent Context" containing any detailed context an agent would find helpful when reviewing the PR. Make this block as thorough/verbose as needed to help future agents understand our context.
+- Either way, end the body with a collapsed `<details>` block titled "Agent Context" holding any detailed context an agent would find helpful when reviewing the PR, as thorough as it needs to be. If ticketed, close with `<Type> <ticket ID>` (`Fixes` for `fix`, otherwise capitalize the commit type).
 - When opening a PR, always make it a draft, and assign the PR to Aryan Binazir.
