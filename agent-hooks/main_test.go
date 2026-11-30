@@ -111,6 +111,10 @@ func binary(t testing.TB) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// install writes the resolved path, and macOS's temp dir sits behind a symlink.
+	if dir, err = filepath.EvalSymlinks(dir); err != nil {
+		t.Fatal(err)
+	}
 	out := filepath.Join(dir, "agent-hooks")
 	if msg, err := exec.Command("go", "build", "-o", out, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, msg)

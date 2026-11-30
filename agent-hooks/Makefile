@@ -11,8 +11,8 @@ test:
 check:
 	@test -z "$$(gofmt -l .)" || { gofmt -l .; echo "run gofmt -w ."; exit 1; }
 	go vet ./...
-	go test ./...
-	go test -count=1 -run TestBinaryLatency -v .
+	go test -skip '^TestBinaryLatency$$' ./...
+	go test -count=1 -run '^TestBinaryLatency$$' -v .
 	go test ./... -run '^$$' -bench . -benchtime 200x
 
 install: build
