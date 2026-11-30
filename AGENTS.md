@@ -4,7 +4,16 @@ This repo is Ar's live agent configuration. An edit here takes effect in every a
 
 ## Live files
 
-- `global/AGENTS.md`: the global instructions for every agent and every project, linked from `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, and `~/.pi/agent/AGENTS.md`. Instructions about this repo belong in this file instead.
+- `global/AGENTS.md`: the global instructions for every agent and every project. Instructions about this repo belong in this file instead. Each agent reads it through one symlink:
+
+  | Agent | Link |
+  |---|---|
+  | Claude Code | `~/.claude/CLAUDE.md` |
+  | Codex | `~/.codex/AGENTS.md` |
+  | Pi | `~/.pi/agent/AGENTS.md` |
+  | Antigravity (`agy`) | `~/.gemini/AGENTS.md` |
+
+  Agents move these paths between releases, so when work touches instructions or links, confirm each link with `readlink` and confirm each path against that agent's current docs or installed code, then update this table. One link per agent keeps the rules loading once.
 - `settings.json`: linked from `~/.claude/settings.json`. `/model` and `/config` rewrite it, so a diff there is usually the harness, and is committed only when Ar asks.
 - `skills/personal_dev/`: Ar's own skills, linked by name into `~/.claude/skills/`, `~/.codex/skills/`, and `~/.pi/agent/skills/`. Write and edit them with the `writing-for-agents` skill.
 - `skills/sym_linked/`: gitignored links to skills from other repos, which are edited in those repos.

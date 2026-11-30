@@ -3,9 +3,9 @@
 A common place for skills and other shareable agent configuration used across
 Codex, Claude, Cursor, and related tools.
 
-`global/AGENTS.md` is the shared instruction file for every agent, linked from
-`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, and `~/.pi/agent/AGENTS.md`. The
-root `AGENTS.md` holds instructions for working in this repo.
+`global/AGENTS.md` is the shared instruction file for every agent; the root
+`AGENTS.md` lists where each agent links it and holds instructions for working
+in this repo.
 
 ## Hooks
 
