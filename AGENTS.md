@@ -21,10 +21,10 @@ This repo is Ar's live agent configuration. An edit here takes effect in every a
 
 ## Wiring check
 
-Before work here, confirm the repo is wired in. For each gap, hand Ar the exact command to run; the wiring is Ar's to change.
+Before work here, confirm the repo is wired in. For each gap, hand Ar the exact command to run (`sync_skills` fixes instruction and skill links); the wiring is Ar's to change.
 
 - **Instructions:** every link in the table above resolves to `global/AGENTS.md`.
-- **Hooks:** `~/.local/bin/agent-hooks` exists, is no older than the last change under `agent-hooks/`, and `~/.claude/settings.json`, `~/.codex/hooks.json`, and `~/.gemini/config/hooks.json` each reference it. The fix is `make -C agent-hooks install`, then `/hooks` in Codex to approve the entries.
+- **Hooks:** `~/.local/bin/agent-hooks` exists, is no older than the last change under `agent-hooks/`, and `~/.claude/settings.json`, `~/.codex/hooks.json`, and `~/.gemini/config/hooks.json` each reference it, and `~/.pi/agent/settings.json` lists `hooks/block-agy.pi.ts` in `extensions`. The fix is `make -C agent-hooks install`, then `/hooks` in Codex to approve the entries.
 - **Skills:** every `skills/personal_dev/<name>` has a link in each of the three skill folders, and none of those links dangles.
 
 ## Verify
