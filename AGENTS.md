@@ -13,11 +13,19 @@ This repo is Ar's live agent configuration. An edit here takes effect in every a
   | Pi | `~/.pi/agent/AGENTS.md` |
   | Antigravity (`agy`) | `~/.gemini/AGENTS.md` |
 
-  Agents move these paths between releases, so when work touches instructions or links, confirm each link with `readlink` and confirm each path against that agent's current docs or installed code, then update this table. One link per agent keeps the rules loading once.
+  Agents move these paths between releases, so when work touches instructions or links, confirm each path against that agent's current docs or installed code and update this table. One link per agent keeps the rules loading once.
 - `settings.json`: linked from `~/.claude/settings.json`. `/model` and `/config` rewrite it, so a diff there is usually the harness, and is committed only when Ar asks.
 - `skills/personal_dev/`: Ar's own skills, linked by name into `~/.claude/skills/`, `~/.codex/skills/`, and `~/.pi/agent/skills/`. Write and edit them with the `writing-for-agents` skill.
 - `skills/sym_linked/`: gitignored links to skills from other repos, which are edited in those repos.
 - `agent-hooks/`: the guardrail hook binary; its README covers install and wiring.
+
+## Wiring check
+
+Before work here, confirm the repo is wired in. For each gap, hand Ar the exact command to run; the wiring is Ar's to change.
+
+- **Instructions:** every link in the table above resolves to `global/AGENTS.md`.
+- **Hooks:** `~/.local/bin/agent-hooks` exists, and `~/.claude/settings.json`, `~/.codex/hooks.json`, and `~/.gemini/config/hooks.json` each reference it. The fix is `make -C agent-hooks install`, which a change under `agent-hooks/` also needs before it goes live.
+- **Skills:** every `skills/personal_dev/<name>` has a link in each of the three skill folders, and none of those links dangles.
 
 ## Verify
 
