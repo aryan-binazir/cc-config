@@ -55,6 +55,10 @@ runtime_status() {
 ensure_runtime() {
   local status=0
   runtime_status || status=$?
+  if [ "$status" = 1 ] && [ "$RUNTIME_KIND" = "podman" ] && "$RUNTIME" machine start >&2; then
+    status=0
+    runtime_status || status=$?
+  fi
   case "$status" in
     0) return ;;
     127) die "set runtime in ${LOCAL_CONFIG} or SBX_RUNTIME to an installed container CLI (resolved '${RUNTIME}')" ;;
