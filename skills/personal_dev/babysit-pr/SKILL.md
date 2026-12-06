@@ -71,7 +71,8 @@ With merge authorized: run `gh pr ready` on a draft, `git fetch`, recheck the
 gate, and merge with the repo's method (its allowed methods and recently
 merged PRs show which), passing `--match-head-commit <head-sha>` for the head
 you verified. Merge through branch protection as configured; with a
-merge queue or auto-merge, stay until GitHub reports the PR merged. When only
+merge queue or auto-merge, stay until GitHub reports the PR merged. Then watch
+the merge commit's checks on the base branch until they finish. When only
 required human approvals remain, hand back the PR as waiting for approval.
 
 ## Ask
@@ -85,4 +86,5 @@ branch.
 ## Report
 
 PR link, final head, each gate item's state, fixes pushed, dismissed findings
-with reasons, and the merge commit or the PR's open state.
+with reasons, and the merge commit with its base-branch check results, or the
+PR's open state.
