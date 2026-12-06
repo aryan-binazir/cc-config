@@ -151,7 +151,8 @@ Run targeted tests plus every validation the repo requires. Fix relevant
 failures; report unrelated or pre-existing ones. When a real database or
 service stack proves the change best, follow `verify-sandbox`.
 
-Confirm you're on the resolved branch, commit per repo conventions, push to
+Confirm you're on the resolved branch, commit per repo conventions, rebase onto
+a freshly fetched `origin/main` (rerunning validations when it moved), push to
 `origin/<resolved-branch>` (setting upstream), and confirm the branch is
 **synced**: upstream at local `HEAD`.
 
