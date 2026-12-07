@@ -1,0 +1,6 @@
+interface:
+  display_name: "Design Options"
+  short_description: "Map the code and lay out design options; you choose"
+  default_prompt: "Use $design-options to map the code around this ticket and lay out the designs."
+policy:
+  allow_implicit_invocation: false
