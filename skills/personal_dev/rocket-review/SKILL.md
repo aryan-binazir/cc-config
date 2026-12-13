@@ -10,7 +10,9 @@ Stop and report on any failed prerequisite. Keep `_scratch` local unless explici
 1. Resolve `<rocket-dir>` from `../rocket` beside this skill's real directory. Run `uv run --script "<rocket-dir>/scripts/resolve_config.py"` as sole config source. Select literal profile or `defaults.review_profile`. If reviewer shares your provider, select the other provider from `review_profiles`. Resolve selection with `--review-profile <name>`. Stop on missing profile.
 2. Confirm named branch, `git status -sb`, `gh auth status`, configured runners on PATH with noninteractive auth and repo workflow rules. Stop and ask about unrelated, ambiguous or unready work before committing ready changes per conventions. Push before PR resolution. After every push require upstream matching HEAD.
 3. Supply the spec directly in priority order — resolved Linear/Jira ID, full ticket URL, supplied Markdown path contents, verbatim fallback text. Ask if unreliable.
-4. Resolve PR number, URL and matching head noninteractively. If absent create a draft assigned to yourself with explicit head, remote/fork choices and repo-compliant title/body. Require consistent branch prefixes when they determine title. Use `pr` with spec, landed changes and actual validation. Verify created head. Attach each screenshot via `--attach` on create/edit.
+4. Resolve PR number, URL and matching head noninteractively.
+   - If absent create a draft assigned to yourself with explicit head, remote/fork choices and repo-compliant title/body. If commit prefixes determine the title, stop on conflicting branch commit subjects.
+   - Use `pr` with spec, landed changes and actual validation. Verify created head. Attach each screenshot via `--attach` on create/edit.
 5. Scan comments for `<summary><summary_title></summary>`. If present run only the sandbox step below and report `review already complete`. Only user deletion permits another review.
 
 ## Review
@@ -22,7 +24,8 @@ Run reviewers sequentially. Each round reviews pushed HEAD. Validate every findi
 - Block broken goals or acceptance, realistic incorrect in-scope behavior and credible security, data loss/corruption or required-path concurrency failures. Treat speculative edges, hardening, maintainability, simplification, excess-scale performance and out-of-scope improvements as non-blocking.
 - Patch validated improvements minimally, preferring deletion or narrowing. Patch non-blockers only when small and clearly better. Give one-line reasons for declined follow-ups. Compare `git diff --shortstat <base>` each round and cut growth first.
 - Push real fixes in one follow-up commit per round. Amend only on request. Record dispositions and exact verdict in diary. After two disputed rounds record `[open: blocker]` with both sides.
-- Close that reviewer on either approval even after fixes. Also stop looping on unchanged HEAD, only Low/Uncertain findings or `max_rounds` (extend to 5 while Critical/High security, auth, data-loss or concurrency issues await a clean round). Repeat only after `NEEDS FIXES` with fixes pushed. Classify remaining open findings.
+-Close on either approval, unchanged HEAD or only Low/Uncertain findings. Classify remaining open findings.
+- Repeat only after `NEEDS FIXES` with fixes pushed, up to `max_rounds`. Extend to 5 while Critical/High security, auth, data-loss or concurrency issues await a clean round.
 
 ## Finish
 

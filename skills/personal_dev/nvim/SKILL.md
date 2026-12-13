@@ -4,7 +4,7 @@ description: "Open a discussed file, location, symbol or test in Neovim only on 
 disable-model-invocation: false
 ---
 
-Resolve trailing text by evidence, in order:
+Resolve the target from trailing text or, for bare invocations, context. Prefer in order:
 
 1. Explicit `path:line[:column]` in request or recent output.
 2. Last read, quoted or discussed range.

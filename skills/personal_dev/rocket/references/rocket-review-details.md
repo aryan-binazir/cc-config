@@ -74,4 +74,6 @@ Require ledger entries for every configured reviewer before claiming completion.
 </details>
 ```
 
-Separately number PRs in task order, even one. For each give repo, PR number/URL, full ledger, blockers and each later patch with reviewer, round, commit and re-review status. Claim approval of fixes only after re-review. Optionally summarize implementation or tests.
+## Final chat report
+
+Number PRs in task order, even one. For each give repo, PR number/URL, full ledger, blockers and each later patch with reviewer, round, commit and re-review status. Claim approval of fixes only after re-review. Optionally summarize implementation or tests.

@@ -10,7 +10,9 @@ Resolve PR URL, head repo and branch. Start clean at the current head. Merge onl
 Each green head (including no CI) gets one configured `bot_window`.
 
 - T3 Code — `watch_pull_request` and end the turn. Inspect each wake. At green, `unwatch_pull_request` and finish the window with `pr-wait`. Skip straight there without CI.
-- Elsewhere or during that window, run `<absolute-skill-dir>/scripts/pr-wait <pr> --until ready` as one long command or Claude Monitor (`timeout_ms: 1800000`, rearm on expiry). Exit 1 needs attention, including new comments. Restart after handling, pushing or resuming. Only exit 0 ends waiting (green, window elapsed and no unresolved threads, or merged). End uneventful turns silently.
+- Elsewhere or during that window, run `<absolute-skill-dir>/scripts/pr-wait <pr> --until ready` as one long command or Claude Monitor (`timeout_ms: 1800000`, rearm on expiry).
+
+Only exit 0 ends waiting. Handle exit 1 (including new comments). Restart after handling, pushing or resuming. End uneventful turns silently.
 
 ## Act
 

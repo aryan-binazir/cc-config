@@ -7,7 +7,7 @@ disable-model-invocation: true
 Use native exploration for immediate answers. For handoffs or background research, write `_scratch/explorer/<topic>.md` with the question, why it matters, starting points and required evidence (file:line, calls, data flow). Workers see no chat.
 
 ```bash
-uv run "<lead-skill-dir>/scripts/delegate.py" --worker explore --prompt-file <file> [--subagents N]
+uv run "<skill-dir>/../lead/scripts/delegate.py" --worker explore --prompt-file <file> [--subagents N]
 ```
 
 Background broad runs. Read-only workers can share a checkout. Override configured width with 1 for focused questions or 3+ for subsystem maps. Let the script manage timeouts.

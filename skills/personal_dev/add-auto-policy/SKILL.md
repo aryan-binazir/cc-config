@@ -9,4 +9,4 @@ disable-model-invocation: true
    - `~/.claude/settings.json` → `autoMode.allow` or `autoMode.hard_deny`. Start new lists with `"$defaults"`. Preserve existing sentinel choices.
    - `~/.codex/config.toml` → append to `[auto_review].policy`. Use `Outcome rule: allow ...` or `Outcome rule: deny ... regardless of user authorization`. First override replaces defaults, so copy the verified current official default verbatim first.
 3. Require explicit requests for `soft_deny` or overridable denials. Stop on conflict, weakening, malformed input or unverifiable defaults. Validate both JSON/JSONC and TOML before either write. Roll back both on write or reread failure.
-4. Report exact additions, Claude `auto-mode config` and Codex `approval_policy`/`approvals_reviewer`. Leave activation unchanged.
+4. Report exact additions, Claude `auto-mode config` and Codex `approval_policy`/`approvals_reviewer`. Leave `permissions`, `.rules` and activation unchanged.

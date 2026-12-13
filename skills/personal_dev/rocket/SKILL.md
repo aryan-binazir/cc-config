@@ -59,6 +59,6 @@ Run `rocket-review` with `review_profile.name`, spec and screenshots. Hold merge
 
 ## 7. Babysit
 
-Follow `babysit-pr` through green checks, bot window and comments. Keep draft unless `lift-off`. With authorization ready and merge through the gate. Hold for user confirmation if assumptions changed visible behavior or scope.
+Run `babysit-pr`. Keep draft unless `lift-off` authorizes merging. Hold merge for user confirmation if assumptions changed visible behavior or scope.
 
 For tickets run `context-sync`. Report post-alignment assumptions first, checkout, branch, PR URL, behavior, commits, proof/screenshots, review ledger, monitoring outcome and caveats. End with merge commit or open state.

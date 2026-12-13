@@ -10,10 +10,10 @@ git log --oneline --no-merges "$BASE"..HEAD
 git diff --stat "$BASE"..HEAD
 ```
 
-Review only intentional branch changes. Exclude pre-existing issues, upstream changes and rebase noise. Give three independent parallel subagents the same diff, repo rules, surrounding conventions and supplied contract/scope. Assign one pair each and integrate findings. Explicit `single` from user or calling skill means one pass over all six.
+Findings only. Leave source and Git untouched. Review intentional branch changes, excluding upstream and rebase noise. Give three independent parallel subagents the same diff, repo rules, surrounding conventions and supplied contract/scope. Assign one pair each and integrate findings. Explicit `single` from user or calling skill means one pass over all six.
 
 1. Correctness and regressions, including contracts and integrations.
-2. Security (injection, auth, secrets, exposure) and performance (N+1, leaks, avoidable work).
+2. Security and performance.
 3. Maintainability (including error handling and test gaps) and edge cases (including races).
 
 Report only actionable issues under `## Critical` (must fix), `## High` (should fix), `## Low` (consider) and doubts under `## Uncertain`. Use `- [file:line] - defect and impact`, explaining uncertainty. State when clear.

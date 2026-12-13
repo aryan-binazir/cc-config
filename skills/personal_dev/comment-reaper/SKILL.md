@@ -14,6 +14,6 @@ Send a fresh subagent the requested files/diff or the diff against base (default
 >
 > Preserve behavior and scope. Report touched files, deletions, reshapes, survivors, suppressions and every potentially observable change as `VERIFY BEHAVIOR: <symbol> — <change, reason, possible difference>`.
 
-Inspect the diff. Reject scope creep, speculation, unjustified survivors, protected deletions and unreported risks. Trace sensitive changes through callers, tests and invariants until proven equivalent or intentional.
+Inspect the diff. Reject scope creep, speculation, unjustified survivors, protected deletions and unreported risks. Trace every `VERIFY BEHAVIOR` through callers, tests and invariants. Report it open unless proven equivalent or intentional.
 
 Report only deletions, reshapes, survivors, suppressions, verified changes and open `VERIFY BEHAVIOR` items.
