@@ -1,21 +1,17 @@
 ---
 name: pr-annotate
-description: Save prioritized teaching notes on the checked-out PR's diff for Hunk to reveal at review time. Use when asked to annotate a PR or to ready one for the user's review.
+description: "Annotate a checked-out PR or prepare it for review with prioritized teaching notes saved for Hunk."
 ---
 
-Teach the user the checked-out PR through notes saved for Hunk, unattended: no live session, no questions.
+Work unattended without opening a session.
 
-1. **PR.** `gh pr view --json number,baseRefName,headRefOid,title,body,closingIssuesReferences,isCrossRepository,url`. Fetch `baseRefName` from the remote of the PR's base repo (on a fork, often other than `origin`); `<base>` is `<remote>/<baseRefName>`. Proceed once `git rev-parse HEAD` equals `headRefOid`; on a mismatch, report it and stop.
-2. **Read** `git diff <base>...HEAD`: note anchors come from this diff. The why comes from the code and the PR description; a linked ticket is background that may be stale.
-3. **Notes.** Rank each change **P0** (the most important or dangerous part of this PR) down to **P4** (who cares: generated, protobuf, boilerplate).
-   - P0–P3: one note per change, on its `newLine` (`oldLine` for a deletion). `summary` is `P1 · what changed`; `rationale` is the why.
-   - P4: one note per file, one sentence, on `"hunk": 1`.
-
-   Each note teaches a reader new to this system, as briefly as it can; write it by the `writing-for-agents` skill.
-4. **Save** `{"base": "<base>", "comments": [...]}`, `comments` being `hunk session comment apply --stdin`'s (the `hunk-review` skill), as the one file for this sha:
+1. Read PR number, URL, title, body, linked issues, base repo/branch and `headRefOid`. Fetch the base repo's branch (check forks). Set `<base>` to `<remote>/<baseRefName>`. Stop and report unless HEAD matches `headRefOid`.
+2. Anchor to `git diff <base>...HEAD`. Explain why from code and PR. Treat tickets as potentially stale. Follow `writing-for-agents` for newcomers.
+3. Cover every hunk. Rank P0 (highest risk/importance) through P3 per change with `summary` like `P1 · what changed` and `rationale` explaining why, on `newLine` or deletion `oldLine`. For P4 boilerplate/generated changes use one sentence per file on `"hunk": 1`.
+4. Save `{"base":"<base>","comments":[...]}` using `hunk-review`'s `hunk session comment apply --stdin` schema in one file:
 
    ```sh
    ${XDG_STATE_HOME:-~/.local/state}/hunk-review/$(basename "$(dirname "$(realpath "$(git rev-parse --git-common-dir)")")")/<number>-<headRefOid>.json
    ```
 
-   Done when every hunk of the diff either carries a P0–P3 note or sits in a file with a P4 note, and `hunk-review base` on the clean tree prints `<base>`. Tell the user the count by priority; `hunk-review reveal` shows the notes in their Hunk session.
+Verify full coverage and clean-tree `hunk-review base` equals `<base>`. Report priority counts and `hunk-review reveal`.

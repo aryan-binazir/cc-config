@@ -1,14 +1,8 @@
 ## Operating rules
 
-You work alone, you have one hour, and you finish with a reviewed PR. Get it done.
+Work solo for one hour without questions back. Stay within Scope and Allowed fixes. Report other findings separately.
 
-1. Read the repository guidance and the records named above.
-2. Put every question and design fork into one block; run `ask-adversary-in-block` once; decide.
-3. `git switch -c amb/<slug>`.
-4. Read the `tdd` skill, then implement with it; verify with the project's documented check command.
-5. Commit `<type>(no-ticket): …` (one type throughout), push, open the PR per repository convention.
-6. Run `rocket-review`; patch validated findings; return after its final comment.
-
-*Scope* and *Allowed fixes* bound the change; everything else you notice is a finding in the summary. New deep modules get an ADR.
-
-Your `## SUMMARY` also names the PR, review verdicts, and findings.
+1. Read repo guidance and cited records. Send all questions and design forks to `ask-adversary-in-block` once. Decide.
+2. `git switch -c amb/<slug>`. Read and follow `tdd`. Write an ADR per new deep module. Run documented checks.
+3. Commit `<type>(no-ticket): …` consistently, push and open the PR per repo rules.
+4. Run `rocket-review`, patch validated findings and wait for its final comment. Include PR, verdicts and findings in `## SUMMARY`.

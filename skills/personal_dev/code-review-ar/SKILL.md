@@ -1,76 +1,34 @@
 ---
 name: code-review-ar
-description: Findings-only review of the current branch's committed changes since merge-base, ending in a merge verdict. Use to review a branch, diff it against main, or judge whether it is safe to merge. Runs parallel sub-agents; `code-review-ar single` runs one pass, only on explicit request.
+description: "Review a branch, diff committed changes against main or judge merge readiness. Run parallel reviewers unless explicitly asked for code-review-ar single."
 ---
 
-# Code Review AR
-
-## Scope
-
-Review only commits between merge-base and `HEAD`, and only files this branch intentionally modified; pre-existing code, upstream changes pulled in by merges or rebases, and rebase noise stay out. Judge the diff against repo rules (`AGENTS.md`, `CLAUDE.md`, coding standards), surrounding conventions, and any supplied implementation contract and its scope. Ground every finding in what the diff introduced; put doubts under `## Uncertain`.
-
-## Get Changes
-
 ```bash
-BASE=$(git merge-base origin/main HEAD 2>/dev/null || git merge-base origin/master HEAD)
-git diff $BASE..HEAD
-git log --oneline --no-merges $BASE..HEAD
-git diff --stat $BASE..HEAD
+BASE=$(git merge-base origin/main HEAD || git merge-base origin/master HEAD)
+git diff "$BASE"..HEAD
+git log --oneline --no-merges "$BASE"..HEAD
+git diff --stat "$BASE"..HEAD
 ```
 
-## Lenses
+Review only intentional branch changes. Exclude pre-existing issues, upstream changes and rebase noise. Give three independent parallel subagents the same diff, repo rules, surrounding conventions and supplied contract/scope. Assign one pair each and integrate findings. Explicit `single` from user or calling skill means one pass over all six.
 
-1. **Correctness**: logic errors, broken algorithms, wrong assumptions.
-2. **Regressions**: removed behavior, changed contracts, broken integrations.
-3. **Security**: injection, auth, data exposure, secrets in code.
-4. **Performance**: N+1 queries, needless loops, memory leaks, expensive operations.
-5. **Maintainability**: repo rules and conventions, naming, complexity, duplication, missing error handling, test coverage gaps.
-6. **Edge cases**: null handling, empty arrays, boundary conditions, race conditions.
+1. Correctness and regressions, including contracts and integrations.
+2. Security (injection, auth, secrets, exposure) and performance (N+1, leaks, avoidable work).
+3. Maintainability (including error handling and test gaps) and edge cases (including races).
 
-**Parallel** (default): three independent sub-agents on the same diff, each handed any contract and the applicable repo rules, covering lenses 1–2, 3–4, and 5–6. Integrate their findings into one review.
+Report only actionable issues under `## Critical` (must fix), `## High` (should fix), `## Low` (consider) and doubts under `## Uncertain`. Use `- [file:line] - defect and impact`, explaining uncertainty. State when clear.
 
-**Single** (`code-review-ar single`, only when the user or a calling skill asks): one pass over all six lenses.
+End `## Verdict` with one summary sentence then exactly one standalone token. `APPROVE` means merge as-is, `APPROVE WITH FIXES` after specified fixes, `NEEDS FIXES` requires further work.
 
-## Output
+Also save `_scratch/_reviews/<branch>-review.md` (current branch, `/` → `-`):
 
-List only issues that need fixing, each pinned to exactly what is wrong and where. With none, say so plainly.
-
-```
-## Critical
-Must fix before merge.
-- [file:line] - [what is wrong and why it matters]
-
-## High
-Should fix.
-- [file:line] - [what is wrong and why it matters]
-
-## Low
-Consider fixing.
-- [file:line] - [what is wrong and why it matters]
-
-## Uncertain
-- [file:line] - [potential issue and why it is uncertain]
-
+```md
 ## Verdict
-[1 sentence summary]
-APPROVE | APPROVE WITH FIXES | NEEDS FIXES
-```
-
-End `## Verdict` with exactly one token on its own line: `APPROVE` (merge as-is), `APPROVE WITH FIXES` (acceptable once specific fixes land), or `NEEDS FIXES` (not yet acceptable).
-
-## Save Review
-
-Also write a concise artifact to `_scratch/_reviews/<branch>-review.md`, where `<branch>` is `git branch --show-current` with `/` → `-`:
-
-```
-## Verdict
-[APPROVE / APPROVE WITH FIXES / NEEDS FIXES]
-
+<token>
 ## Blocking
-[BLOCKING / NON-BLOCKING] - [1 short sentence on whether the findings are worth blocking over]
-
+BLOCKING | NON-BLOCKING - <one sentence>
 ## Findings
-- [Critical | High | Low | Uncertain] [file:line] - [what is wrong and why it matters]
+- [severity] [file:line] - defect and impact
 ```
 
-With no findings: Verdict `APPROVE`, Blocking `NON-BLOCKING - No findings worth blocking over.`, Findings `- None.`
+Clean review uses `APPROVE`, `NON-BLOCKING - No findings worth blocking over.` and `- None.`

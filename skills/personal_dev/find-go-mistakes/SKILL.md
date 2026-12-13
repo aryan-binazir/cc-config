@@ -1,137 +1,31 @@
 ---
 name: find-go-mistakes
-description: Find common Go mistakes — correctness, concurrency, resource, and performance traps. Use when reviewing, auditing, or fixing Go code.
+description: "Find reachable correctness, concurrency, resource and performance mistakes when reviewing, auditing or fixing Go."
 ---
 
-# Find Go Mistakes
+Map scope, workspaces/modules (`go env GOWORK`, `go list -m`, `go list ./...`), packages, generated code, tests, repo rules and validation commands.
 
-Hunt concrete, reachable mistakes in the spirit of *100 Go Mistakes*. The checklist is coverage, not a script.
-
-## Workflow
-
-1. **Map.** Modules and workspaces (`go env GOWORK`, `go list -m`, `go list ./...`), package boundaries, generated code, tests, and the project's rules and validation commands (README, Makefile, CI, `AGENTS.md`/`CLAUDE.md`).
-2. **Discover.** Dispatch one read-only sub-agent per Checklist section, in parallel, each with the same scope, map, and rules, using the prompt below. Without sub-agents, run the same section-by-section passes yourself and say the review was single-agent.
-3. **Verify.** Merge and dedupe candidates. Read call sites before filing: confirm the path is reachable, callers don't already enforce the contract, and tests don't already cover it.
-4. **Report** in the Finding Format. Review is report-only.
-5. **Patch** only what the user picks — a finding, a file, or a scoped class of issues — narrowly, preserving public behavior unless they approve a change. Then run Verification.
-
-## Discovery Sub-Agent Prompt
-
-```text
-Review this Go repository for common Go mistakes in the assigned section only. Report; do not patch.
-
-Repo scope: <packages/files/modules under review>
-Project rules: <relevant AGENTS/CLAUDE/README/CI constraints>
-Assigned section: <checklist section name and its bullets>
-
-For each candidate finding:
-- Severity: Critical | High | Medium | Low
-- Confidence: High | Medium | Low
-- Location: path/to/file.go:line
-- Evidence: concrete code path or behavior
-- Suggested fix: smallest practical fix
-
-No concrete candidates: say "No findings."
-```
-
-## Finding Format
-
-Ordered by severity:
-
-```md
-## Findings
-- Severity: Critical | High | Medium | Low
-  Confidence: High | Medium | Low
-  Location: path/to/file.go:123
-  Issue: the Go mistake or risk.
-  Why it matters: the failing scenario or operational cost.
-  Suggested fix: smallest practical fix, with test coverage when useful.
-
-## Uncertain
-Same shape, for items with incomplete evidence.
-
-## No Findings
-Say so plainly; name important test gaps or unexercised areas.
-
-## Patch Prompt
-Ask: "Which finding do you want me to patch?"
-```
+Dispatch one parallel read-only subagent per checklist section. Supply the same scope, map, rules and finding format, requesting only substantiated candidates with concrete paths for that section or “No findings.” If unavailable, run each pass yourself and disclose single-agent review.
 
 ## Checklist
 
-### Organization and API Shape
-- Shadowing, deep nesting, `init` overuse, package-level side effects, hidden startup-order coupling.
-- Interface pollution: premature or producer-side interfaces, returning interfaces, vague `any`; getter/setter boilerplate.
-- Generics, embedding, reflection, `unsafe`, or cgo where concrete code is clearer or safer.
-- Config APIs that can't grow without breaking callers (functional options only where they relieve real pressure).
-- Grab-bag utility packages, package-name collisions, undocumented exports, ignored lint/staticcheck signals.
+1. **Organization/API** — shadowing, nesting, `init` side effects/order, speculative or producer-side interfaces, interface returns, `any`, accessor boilerplate, unnecessary generics/embedding/reflection/unsafe/cgo, brittle config APIs, utility packages, naming collisions, undocumented exports, lint/staticcheck signals.
+2. **Values** — octal, overflow, precision, comparisons, conversions, typed nils, receivers, ambiguous zeroes. Check slice length/capacity, nil/empty contracts, preallocation, copying, append aliasing, retained backing arrays, exposed mutable storage, nil-map writes, map iteration order/mutation and retention after deletes.
+3. **Flow/strings/functions** — range copies, addresses and evaluation timing, break targets, loop defers, early argument/receiver capture, cleanup masking errors, bytes/runes, Unicode, trim cutsets, substring retention, conversion/assembly costs, copied locks/state, named-result side effects and unnecessary filename coupling (`io.Reader`, `io.Writer`, `fs.FS`).
+4. **Errors** — panic/recover misuse, library exits, broken wrapping or sentinel/type comparisons (`errors.Is/As`), double handling, stale shadowed returns, partial mutation, unchecked writes, scans, encoding, row iteration and cleanup.
+5. **Concurrency/context** — scheduling costs, ownership, channel vs mutex, buffering/backpressure, cancellation, lifetime, panic/error propagation, loop capture, select nondeterminism, nil/notification channels, Cond/errgroup/WaitGroup misuse or omissions, races (including append, formatting and tests), copied synchronization, missing I/O context, unwanted background inheritance and parameter bags.
+6. **Library/resources** — time units/comparisons, leaked or stale timers/tickers, loop `time.After`, JSON embedding/time/precision/unknown fields, lazy SQL connections, pooling, statements, NULLs, row errors, HTTP fallthrough after errors, transport defaults/timeouts, leaked bodies, rows, files, sockets, locks, transactions and statements.
+7. **Tests/benchmarks** — isolation of slow/external suites, races, shuffle/parallel dependence, sleeps, missing table or external API cases, fixtures/cleanup, standard test helpers, timed setup, timer resets, allocations, optimized-away results, overfitting and observer effects.
+8. **Runtime** — hot allocations, conversions, formatting, reflection, repeated compilation/parsing, concatenation, buffering, copies, N+1 calls, unbounded work/caches, backpressure, locality, false sharing, alignment, branches, instruction parallelism, escapes, inlining, pools, unsupported optimization claims, GC, GOMAXPROCS and container limits.
 
-### Data Types and Values
-- Leading-zero (octal) literals, integer overflow, float equality/rounding, unsafe numeric conversions.
-- Slices: len/cap confusion, missed preallocation, nil-vs-empty contract drift, wrong empty checks, bad copies, `append` aliasing, sub-slices pinning large backing arrays.
-- Maps: missed preallocation, memory retained after deletes, order-dependent iteration, mutation during iteration, nil-map writes.
-- Invalid comparisons, typed nil inside interfaces, nil receivers, ambiguous zero values, internal slices/maps returned uncopied.
+## Report
 
-### Control Flow, Strings, and Functions
-- `range` value copies, pointers to range values, range expressions evaluated once, `break` hitting `switch`/`select` instead of the loop.
-- `defer` in unbounded loops, defer arguments/receivers evaluated at defer time, cleanup errors masking the primary error.
-- Rune vs byte, Unicode iteration, `Trim` cutset vs `TrimSuffix`, substrings pinning large strings, wasteful conversions, slow string assembly.
-- Receivers copying locks or large mutable state; named results that hurt clarity or cause side effects; filename parameters where `io.Reader`/`io.Writer`/`fs.FS` would decouple.
+Deduplicate. Check reachability, caller guarantees and existing tests before filing. Sort `## Findings` by severity. Separate `## Uncertain` using the same fields.
 
-### Errors and Control Flow
-- `panic` for expected errors, `recover` hiding failure, `log.Fatal`/`os.Exit` in reusable code.
-- Wrapping that breaks `errors.Is`/`errors.As`; `==` or type checks that fail once wrapped; inaccurate sentinel comparisons.
-- Errors handled twice; dropped errors from writes, scanners, encoders, `sql.Rows`, and cleanup/`Close` where correctness depends on them.
-- Partial state mutated before an error return; shadowed variables returning stale values.
+- Severity (Critical/High/Medium/Low), confidence (High/Medium/Low), file:line, issue, failing scenario or cost, smallest fix and useful tests.
 
-### Concurrency and Context
-- Concurrency that can't raise throughput, or where the workload type lets scheduling overhead dominate.
-- Channel vs mutex mismatched to ownership; channel buffer sizes with no blocking/backpressure reason.
-- Goroutines lacking a stop path, cancellation, error propagation, panic containment, or bounded lifetime.
-- Loop variables captured by goroutines or deferred closures; `select` assumed deterministic.
-- Notification and nil channels, `sync.Cond`, `errgroup`, `WaitGroup`: misused, or missed where they fit.
-- Races on shared state, `append`, slices/maps, logging/formatting side effects, copied `sync` values, test helpers.
-- Context misuse: propagated into background work that should detach, missing from I/O that needs it, used as a parameter bag.
+If clear, say `## No Findings` and identify coverage gaps. End `## Patch Prompt` with “Which finding do you want me to patch?”
 
-### Standard Library and Resources
-- Wrong time units, timer/ticker leaks, `time.After` in loops, missing `Stop`, stale timer values, brittle time comparisons.
-- JSON surprises: embedding, monotonic clock fields, `map[string]any` numeric precision, unknown fields.
-- SQL: `sql.Open` doesn't connect, ignored pool behavior, missing prepared statements, mishandled NULLs, unchecked row-iteration errors.
-- HTTP: handlers that write an error and keep executing, default clients/servers without timeouts, unsafe transport defaults.
-- Unclosed transient resources: HTTP bodies, `sql.Rows`, files, sockets, locks, transactions, statements.
+## Patch
 
-### Tests and Benchmarks
-- Tests not split by unit/integration/slow/external dependency via build tags, env gates, or `testing.Short`.
-- Race-prone code without `-race` coverage, order-dependent tests, `-shuffle`/parallel coverage missing where useful, sleeps instead of synchronization.
-- Missing table-driven tests where cases matter, no external-package tests for public APIs, weak setup/teardown, unused `httptest`, `iotest`, `testing/fstest`, `t.TempDir`.
-- Benchmarks timing setup, missing timer reset/pause, no allocation reporting, results optimized away, overfit microbenchmarks, observer effects.
-
-### Performance and Runtime
-- Hot-path waste: allocations, conversions, formatting, reflection, per-call regex/parser setup, concatenation, buffering, copying.
-- N+1 database/API calls, unbounded concurrency, missing backpressure, unbounded caches.
-- Mechanical sympathy in performance-sensitive code: cache-unfriendly layout, false sharing, alignment waste, branch unpredictability, missed instruction-level parallelism.
-- Stack/heap misreads, avoidable escapes, missed inlining, `sync.Pool` misuse, optimization claims without profiler/trace evidence.
-- Runtime vs deployment: GC pressure, `GOMAXPROCS`, CPU/memory limits, container/Kubernetes resource assumptions.
-
-## Verification
-
-After patching, run the narrowest useful checks first, preferring stricter project commands:
-
-```bash
-go test ./path/to/package
-go test ./...
-```
-
-Add `-race` when the change touches goroutines, shared memory, channels, timers, caches, handlers, background workers, or parallel tests:
-
-```bash
-go test -race ./path/to/package
-```
-
-Benchmark only performance findings or patches that could materially move a hot path:
-
-```bash
-go test -bench 'BenchmarkName' -benchmem ./path/to/package
-```
-
-When validation is expensive or needs services, run the relevant subset and state exactly what was and wasn't exercised.
+Only patch selected findings/files/classes. Preserve public behavior unless authorized. Prefer stricter project checks. Run package tests then `go test ./...`. Add `go test -race` on affected packages for concurrency, timers, handlers, caches or parallel tests. Benchmark only performance or material hot-path changes (`go test -bench 'BenchmarkName' -benchmem`). When cost/services limit verification run the relevant subset and name coverage and gaps.

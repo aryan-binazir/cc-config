@@ -1,53 +1,24 @@
 ---
 name: prove-it
-description: >-
-  Test what shipped for real on a throwaway full stack, fixing every defect
-  through a reviewed PR. Use for a shakedown or pre-launch check, or when asked
-  to prove it works for real.
+description: "Prove shipped behavior works for real with a pre-launch shakedown on a throwaway full stack and fix confirmed defects through reviewed PRs."
 ---
 
-# Prove It
+Workers own setup, testing and fixes. Coordinate, adjudicate disputes and review diffs.
 
-`/prove-it <scope>` — test it for real, fix what breaks, hand back reviewed PRs.
-Workers own setup, testing, and fixes end to end. You keep them moving,
-resolve disputed findings, and review diffs.
+1. Pull and build latest `main` across scope. Share one `verify-sandbox` environment with `sbx` Postgres/Redis, real host services, stand-in auth for unlimited synthetic users and proxied frontend dev server.
+2. Parallelize by complete journey on the requested model/effort. Share the brief below, reuse evidence and let workers own fixtures. Drive the real SPA with Playwright using the in-page auth SDK stub and stand-in tokens for synthetic users. Add adversarial verification for money, scores or irreversible state. Monitor ERROR/panic/5xx throughout.
+3. List cosmetic and intended behavior separately. Optionally check plans against specs via `call-codex`. Give each defect an `auto-implementer` worktree. Require `tdd`, project checks, `verify-sandbox` PR evidence before foreground `rocket-review`, validated fixes and “What users will see” PR bullets. Resume interrupted workers with existing checkout and evidence.
+4. Ask before merging reviewed PRs. Clean up owned resources and consolidate results.
 
-## Loop
-
-1. **Fresh.** Pull latest `main` in every repo in scope and build from it.
-2. **Stack.** `verify-sandbox`: ephemeral Postgres/Redis via `sbx`, the real
-   services host-side, a stand-in auth provider that mints tokens for
-   unlimited synthetic users, the real frontend dev server proxied to it.
-   Zero human accounts needed.
-3. **Brief.** Share one environment and tester brief. Workers handle routine
-   fixture setup within their ownership; reuse completed evidence.
-4. **Fan out.** Run independent workers in parallel, one per complete user
-   journey, grouping related checks, on the user's chosen model and reasoning
-   level. Browser testers drive the real UI with Playwright: stub the auth SDK
-   in-page and inject bearer tokens so the real SPA renders. Anything touching
-   money, scores, or irreversible state also gets an adversarial verifier. A
-   log monitor watches for ERROR/panic/5xx throughout.
-5. **Triage.** List by-design and cosmetic items. Each real defect gets one
-   `auto-implementer` run: own worktree, `tdd`, project checks,
-   `verify-sandbox` results posted as a PR comment *before* `rocket-review`,
-   reviewers in the foreground, findings patched, "What users will see"
-   bullets in the PR body. Resume interrupted workers from their existing
-   worktree and evidence. Optional: `call-codex` on the fix plan first; it
-   catches fixes that contradict specs.
-6. **Merge.** Ask the user; merge reviewed PRs on their yes.
-7. **Report.** One consolidated report, owned resources cleaned up,
-   unrelated work preserved.
-
-## Hard rules (verbatim in the brief)
+## Include verbatim in tester briefs
 
 - Own users, own tenants, own data: create yours, touch only yours.
 - The checkout is read-only; harness code lives in `_scratch/`.
 - Shared services keep running; stop only what you started.
-- SQL reads state or moves a time gate that has no product path; everything
-  else goes through real HTTP or the UI first.
+- SQL reads state or moves a time gate that has no product path; everything else goes through real HTTP or the UI first.
 - Every finding carries severity P0-P3, CONFIRMED or SUSPECTED, and file:line.
 
-## Report shape
+## Report
 
 ```
 CLAIM <name>: VERIFIED | FAILED | NOT VERIFIED — evidence

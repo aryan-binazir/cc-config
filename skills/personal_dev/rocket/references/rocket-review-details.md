@@ -1,236 +1,77 @@
-# Rocket Review Details
+# Reviewer execution
 
-## Reviewer Prompts
+Use the configured command exactly. Pass `--model` to each runner, Claude `--effort`, Codex `-c model_reasoning_effort="<reasoning_effort>"` and Cursor wrapper `--timeout-ms` as configured. Stop on misplaced effort or missing Cursor Auto-review. Resolve the real `call-cursor` directory.
 
-Round 1 prompt, or an equivalent:
-
-```text
-You are <reviewer.name>, reviewing this branch with `<slash_command>`.
-
-Target: <absolute path> · <branch> · PR #<number> <url>
-
-Spec:
-<the resolved ticket or spec text>
-
-Judge it against Goal, Accepted scope, Assumptions, and Validation approach;
-Out of scope items are intentional. Ask first whether each change is necessary
-and the simplest repo-idiomatic path, naming existing patterns, helpers, or
-integration points it should use; then whether it is correct.
-
-This is the one exhaustive discovery round: inventory every issue you can
-substantiate across the whole target.
-
-Return exactly:
-## Critical
-## High
-## Low
-## Uncertain
-## Verdict
-
-Cite file:line per finding. End Verdict with one token on its own line:
-- APPROVE: ready to merge as-is
-- APPROVE WITH FIXES: ready once the listed fixes land
-- NEEDS FIXES: needs changes and another round
-
-Keep source and Git state as you found them; isolated temp files for
-verification are fine. Report findings; the implementer patches.
+```bash
+claude --permission-mode auto -p "$PROMPT"
+codex --sandbox read-only --ask-for-approval on-request -c approvals_reviewer=auto_review exec "$PROMPT" < /dev/null
+bash "<call-cursor-skill-dir>/scripts/call.sh" "$PROMPT"
 ```
 
-Later rounds (see `Review Rounds` in `rocket-review`) give the reviewer every
-prior round's complete output, each finding's disposition, the patch commits,
-and a concise patch summary. With `/code-review-ar`, label the round
-`/code-review-ar single`. Open with:
+## Prompt
 
-```text
-Round <n>. Your earlier findings, my dispositions, and patch commits are below.
-On the current pushed branch, confirm each patched finding holds, recheck open
-and skipped classifications, and review code changed since round <n-1> for
-regressions. Use round 1's sections and verdict tokens.
-```
+Include reviewer name, configured slash command, absolute repo path, branch, PR number/URL and full spec every round.
 
-## Output Normalization
+> Preserve source and Git state. Verify in isolated temp files. Report findings only. Judge Goal, Accepted scope, Assumptions and Validation approach, respecting Out of scope. First assess necessity and simplicity against repo patterns, helpers and integration points, then correctness. Include non-blocking edges and hardening even alongside approval.
+>
+> Cite file:line under `## Critical`, `## High`, `## Low`, `## Uncertain`. End `## Verdict` with one standalone token — `APPROVE` (as-is), `APPROVE WITH FIXES` (after listed fixes) or `NEEDS FIXES` (another round).
 
-Normalize priority-style findings, including those parsed from a freeform
-review, into the required headings:
+Round 1 requests exhaustive discovery across the pushed branch. Later rounds include all previous outputs, dispositions, patch hashes and summaries. Ask to confirm fixes, revisit skipped/open items and check changes since last round for regressions. Replace `/code-review-ar` with `/code-review-ar single` for those prompts only.
 
-- `P0` -> `Critical`
-- `P1` -> `High`
-- `P2` or `P3` -> `Low`
-- no usable priority, or hedged/design observations without clear severity ->
-  `Uncertain`
+## Wait and recover
 
-The verdict is the last non-empty line under `## Verdict`, uppercased, with
-surrounding whitespace and trailing punctuation stripped. Verdict tokens come
-only from the reviewer; a missing or empty `## Verdict` after normalization is
-malformed (see Runner Execution). Only exact `APPROVE` or `APPROVE WITH FIXES`
-is approval; every other token, including `NEEDS FIXES` and foreign tokens
-like `REJECT`, is non-approval. Record the token exactly: `APPROVE WITH FIXES`
-stays distinct from `APPROVE`.
+Timestamp launch. Wait through log noise until exit or resolved `timeout_ms`, preferably blocking, otherwise subtract elapsed time. Capture all output and extract the final structured review after exit.
 
-## Review Loop
+Preserve ranking and severity. Map freeform P0 → Critical, P1 → High, P2/P3 → Low, unclear → Uncertain. Uppercase the last nonempty `## Verdict` line and trim whitespace and trailing punctuation. Record that token exactly. Only the two approval tokens approve. Never infer a verdict.
 
-Each round:
+Classify early cancellation as `premature abort`, budget exhaustion as `timeout`, nonzero exit as `process failure` and missing structure without parseable findings or missing verdict as `malformed output`. Recover completed reviews from output/transcripts. Clarify malformed or missing verdict once from existing findings. Retry only incomplete reviews once with identical prompt and pushed state, within the same round. If unresolved log and report raw output, exact failure and elapsed time per attempt, then stop.
 
-1. Run the reviewer against the current pushed branch.
-2. Validate each finding against a credible code path and the spec, then mark
-   it `[patched]`, `[skipped: not actionable]`, `[skipped: reason]`,
-   `[open: blocker]`, or `[open: non-blocking]`.
-3. Put the round's patches in one follow-up commit, push, and re-verify
-   upstream matches local `HEAD`.
-4. Update the diary for that round.
+## Diary
 
-When a reviewer's loop ends, record fixes pushed after its last round as
-post-round branch state, not re-reviewed. After every reviewer, mark each
-unresolved, unskipped finding that still matters `[open: blocker]` or
-`[open: non-blocking]`.
-
-## Runner Execution
-
-Timeouts:
-
-- Budget: the resolved `timeout_ms` (the resolver defaults it to `1500000`).
-- Record the launch timestamp when the CLI starts.
-- Prefer one blocking wait for the full budget when tooling supports it; when
-  polling, compute the remaining budget from elapsed time and wait for process
-  exit or budget exhaustion.
-- Progress logs, plugin warnings, and retry noise are normal while the process
-  runs.
-
-Failure modes:
-
-- `premature abort`: stopped waiting before the budget elapsed and before a
-  terminal result.
-- `timeout`: still running after the full budget.
-- `process failure`: exited non-zero.
-- `malformed output`: exited within budget, but normalization left no expected
-  sections, no parseable priority findings, or no verdict.
-
-Capture complete CLI output, leading chatter included, and extract the final
-structured review block after completion. Recover completed reviews from
-captured output or transcripts. Ask the reviewer once to clarify a missing or
-malformed verdict from its existing findings. Retry only incomplete reviews,
-once, with the same prompt and pushed branch state. If still unresolved, stop
-and report raw output, exact failure mode, and elapsed time for both attempts.
-Recovery, clarification, and retry all stay within the same round.
-
-## Diary Format
-
-Maintain `_scratch/_reviews/<diary_name>_<branch-safe>.md`: the branch name is
-the identity, with `/` replaced by `-` only in the filename. Organize by
-reviewer and round under a compact ledger:
+Overwrite `_scratch/_reviews/<diary_name>_<branch-safe>.md` (replace `/` with `-` only in filename). Update after every round. Every artifact preserves every reviewer/round verdict separately, without aggregate verdicts.
 
 ```md
 # Rocket Review: <branch>
-
 ## Review Ledger
-- Sol - `NEEDS FIXES` - round 1
-- Sol - `APPROVE WITH FIXES` - round 2
+- <reviewer> - `<exact verdict>` - round <n>
 
-## Sol Round 1
-### Verdict: NEEDS FIXES
-
+## <reviewer> Round <n>
+### Verdict: <exact verdict>
 ### Critical
-- [file:line] - description [patched] (commit abc123)
-
+- [file:line] - <finding> [patched] (commit <hash>)
 ### High
-- [file:line] - description [skipped: reason]
-
+- [file:line] - <finding> [skipped: reason]
 ### Low
-- [file:line] - description [open: non-blocking]
-
+- [file:line] - <finding> [open: non-blocking]
 ### Uncertain
-- (none)
-
-## Post-Review Branch State
-### Post-Round Patches
-- [file:line] - description [patched after Sol round 2; not re-reviewed] (commit def456; validation: <command>)
-
-### Unresolved Blockers
 - (none)
 ```
 
-Rules:
+Keep rounds self-contained. Also allow `[skipped: not actionable]` and `[open: blocker]`. Identify patch-induced issues. Use `- (none)` for empty groups.
 
-- Keep severity grouping as returned or normalized; write `- (none)` for an
-  empty group.
-- Keep each round self-contained, claiming only the patches, skips, and open
-  items that happened in it; patched items carry the round's commit hash.
-- A new issue caused by an earlier patch says so in its finding text, under an
-  existing status.
-- Update the ledger after every round: one line per executed round, with its
-  exact verdict token and `round <n>` label.
-- Verdicts live per round, per reviewer; there is no overall Rocket verdict.
-- A fix patched after a reviewer's last round keeps `[patched]` in that round
-  and also appears under `Post-Round Patches` as
-  `[patched after <reviewer> round <n>; not re-reviewed]`.
-- End with `Post-Review Branch State` when post-round patches or unresolved
-  blockers exist. Post-round patches stay apart from reviewer rounds and leave
-  every recorded verdict unchanged.
+For later patches or blockers append `## Post-Review Branch State` with `### Post-Round Patches` and `### Unresolved Blockers`. Keep final-round fixes marked patched in their round and separately record each later fix with location, description, hash, validation and `[patched after <reviewer> round <n>; not re-reviewed]`. Verdicts cover only reviewed code.
 
-## Final PR Comment
+## Publish
 
-Post exactly one comment at the end with `gh pr comment` on the current PR,
-derived strictly from the diary:
+Require ledger entries for every configured reviewer before claiming completion. Use `gh pr comment` with only diary evidence, closed details and exact statuses and severity headings.
 
 ```md
 <details>
 <summary><summary_title></summary>
 
 **Profile:** <profile>
-**Rounds:** <reviewer round count>
+**Rounds:** <count>
 **Review ledger:**
-- Sol - `NEEDS FIXES` - round 1
-- Sol - `APPROVE WITH FIXES` - round 2
+<copy ledger>
 
-**Unresolved blockers:** None.
-**Post-round branch state:** One accepted finding patched after Sol round 2
-and validated at commit def456. Sol round 2 remains `APPROVE WITH FIXES`. Not
-re-reviewed by Sol.
+**Unresolved blockers:** <list or None>
+**Post-round branch state:** <patches, unchanged verdicts and re-review status>
 
-### Sol
-#### Critical
-- [file:line] - description [patched]
-
-#### High
-- [file:line] - description [skipped: reason]
-
-#### Low
-- [file:line] - description [open: non-blocking]
+### <configured reviewer>
+#### <severity>
+- [file:line] - <finding> <status>
 
 </details>
 ```
 
-Rules:
-
-- Keep `<details>` closed (no `open`), with configured reviewer names as
-  section headings.
-- Copy the review ledger, unresolved blockers, and post-round branch state
-  from the diary; the ledger shows every executed round with its exact
-  verdict, never a per-reviewer final verdict or an overall Rocket verdict.
-- Call review complete only when every configured reviewer has a ledger line.
-- A post-round patch note names the round it followed and states that the
-  recorded verdict is unchanged and the reviewer did not re-review it.
-- Preserve severity headings and statuses exactly. No padding. No compliments.
-
-## User-Facing Completion Report
-
-The final assistant response is separate from the PR comment. Group status by
-numbered PR, then by configured reviewer with each executed round's exact
-verdict:
-
-```md
-PR 1 — <repo or service> #<number>: <url>
-- <reviewer name> — round 1: `<verdict>`; round 2: `<verdict>`
-- Post-review patch — <finding> patched after <reviewer name> round 2 at
-  <commit>; not re-reviewed by <reviewer name>
-- Unresolved blockers — None
-```
-
-Requirements:
-
-- Number PR groups in task order, even for a single PR, and keep each PR's
-  ledger, post-review status, and blockers inside its own group.
-- Name the reviewer and round on every verdict, showing every executed round.
-- A post-round patch line names the PR, reviewer, round, patch commit, and
-  whether that reviewer re-reviewed it; claim reviewer approval only for
-  patches the reviewer re-reviewed.
+Separately number PRs in task order, even one. For each give repo, PR number/URL, full ledger, blockers and each later patch with reviewer, round, commit and re-review status. Claim approval of fixes only after re-review. Optionally summarize implementation or tests.
