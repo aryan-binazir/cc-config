@@ -1,14 +1,12 @@
 ---
 name: verify-sandbox
-description: "Verify against real services or databases beyond unit tests. Sandbox code, spin up a throwaway stack or database, exercise it and prove cleanup."
-disable-model-invocation: false
+description: Verify behavior against disposable services or databases and prove cleanup.
 ---
 
-Use `<skill-dir>/scripts/sbx` (`doctor` shows effective config). Explain any need for an isolated alternative. Preserve unrelated workloads and long-lived servers.
+Use `<skill-dir>/scripts/sbx` with a unique task key (`pg`, `redis`, `run`). Label manual containers `sbx=1` and `sbx.key=<key>`. Pass URLs via environment or flags only. Explain any isolated alternative.
 
-1. Assign one ticket/slug key per task. Run `sbx pg <key>` or `sbx redis <key>` as needed. Require `sbx=1` and `sbx.key=<key>` labels even on manually launched containers. Pass printed URLs through environment or flags only.
-2. Run real migrations and seed representative synthetic fixtures. Require explicit per-run consent for real data.
-3. Exercise real behavior via browser, PTY or a disposable harness in `_scratch/` or session scratch. Prove success and at least one failure or edge case per claim. Capture commands and decisive outputs before teardown. Promote lasting coverage gaps to suite tests.
-4. Stop temporary services you started. Require `sbx down <key>` clean confirmation or verify alternative cleanup. Use `sbx gc` for stale sandboxes only.
+Run real migrations. Seed synthetic data unless Ar explicitly approves real data for this run. Prove success and a failure or edge case per claim. Capture commands and results.
 
-Start with `RESULT: PASS` only for full proof and verified cleanup, otherwise `RESULT: FAIL`. Give each claim, command and output, unanswered questions and cleanup proof. On PRs also comment in collapsed `<details>` with `Sandbox: PASS` or `Sandbox: FAIL` in `<summary>`, each test's method, result, evidence and teardown confirmation.
+Stop only what you started. Verify `sbx down <key>` reports clean or prove equivalent cleanup.
+
+Lead with `RESULT: PASS` only with full evidence and cleanup, otherwise `RESULT: FAIL`. Include proof and gaps. On PRs post the evidence in `<details>` with `Sandbox: PASS` or `Sandbox: FAIL` in `<summary>`.
