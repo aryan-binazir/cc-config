@@ -3,26 +3,25 @@ name: babysit-pr
 description: "Babysit, watch or monitor a PR through CI and review. Fix confirmed failures and findings."
 ---
 
-Resolve PR URL, head repo and branch. Start clean at the current head. Merge only on explicit authorization or `lift-off`. Handle existing checks and comments before watching for new events. Only the owning thread watches, once per PR.
+Resolve PR URL, head repo and branch. Start clean at the current head. Merge only on explicit authorization or `lift-off`. Handle existing checks and comments first. Only the owning thread watches. Reuse any active watch.
 
 ## Wait
 
-Each green head (including no CI) gets one configured `bot_window`.
+Count one configured `bot_window` per green head, including time spent reviewing after green. Skip only the extra delay (`--bot-wait 0`) when repo policy or history confirms no bots or collaborators are expected. When uncertain keep the window.
 
-- T3 Code — `watch_pull_request` and end the turn. Inspect each wake. At green, `unwatch_pull_request` and finish the window with `pr-wait`. Skip straight there without CI.
-- Elsewhere or during that window, run `<absolute-skill-dir>/scripts/pr-wait <pr> --until ready` as one long command or Claude Monitor (`timeout_ms: 1800000`, rearm on expiry).
-
-Only exit 0 ends waiting. Handle exit 1 (including new comments). Restart after handling, pushing or resuming. End uneventful turns silently.
+- T3 Code — use `watch_pull_request` and end the turn. Inspect each wake. Unwatch on handback.
+- Elsewhere run `<absolute-skill-dir>/scripts/pr-wait <pr> --until ready` alongside review when possible. Only exit 0 ends waiting. Handle exit 1, then resume. Restart on push.
 
 ## Act
 
 - Reproduce current CI failures locally. Fix genuine failures. Rerun infrastructure flakes once and report.
 - Verify every unresolved or unanswered comment against source. Read `.macroscope/check-run-agents/*.md` before Macroscope replies. CodeRabbit is advisory. Fix real in-scope bugs minimally, preferring deletion or narrowing. Otherwise reply with reasons, resolve and list follow-ups.
-- Verify each fix, commit per repo rules, push and restart watching.
-- Base touched PR files, BEHIND or DIRTY — rebase, push this branch with `--force-with-lease` and await green again.
+- Verify fixes and commit per repo rules. Rebase if base touched PR files or the branch is BEHIND or DIRTY. Push with `--force-with-lease` after rebasing. Restart checks on each new head.
 - GraphQL exhausted — read REST `repos/<owner>/<repo>/pulls/<n>` and `repos/<owner>/<repo>/commits/<sha>/check-runs`.
 
 ## Merge gate
+
+For Rocket, route every changed head through `rocket-review` before merge, including CI fixes and rebases. Require every reviewer’s `APPROVE`, passing proof and no open blockers on the exact merge candidate.
 
 Require proof for the entire latest diff, green required checks, elapsed window, all findings fixed or dismissed in writing, required approvals, no changes requested, current base and GitHub mergeability.
 

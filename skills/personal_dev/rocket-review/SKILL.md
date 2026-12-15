@@ -1,34 +1,26 @@
 ---
 name: rocket-review
-description: "Run the final branch review loop via rocket-review [PROFILE] or on request. Ensure a PR, patch accepted findings and post one summary."
+description: Independently review a branch or PR, fix findings and update its review summary.
 ---
 
-Stop and report on any failed prerequisite. Keep `_scratch` local unless explicitly requested. Finish at the summary without merging.
+## Resume
 
-## Prepare
+Resolve `../rocket` from this skill’s real directory. Run `uv run --script "<rocket-dir>/scripts/resolve_config.py"`. Use the requested profile or `defaults.review_profile`, switching to the other provider for independence. Resolve with `--review-profile <name>`. Require configured reviewers, authenticated runners and a named branch. Stop on unrelated or ambiguous work.
 
-1. Resolve `<rocket-dir>` from `../rocket` beside this skill's real directory. Run `uv run --script "<rocket-dir>/scripts/resolve_config.py"` as sole config source. Select literal profile or `defaults.review_profile`. If reviewer shares your provider, select the other provider from `review_profiles`. Resolve selection with `--review-profile <name>`. Stop on missing profile.
-2. Confirm named branch, `git status -sb`, `gh auth status`, configured runners on PATH with noninteractive auth and repo workflow rules. Stop and ask about unrelated, ambiguous or unready work before committing ready changes per conventions. Push before PR resolution. After every push require upstream matching HEAD.
-3. Supply the spec directly in priority order — resolved Linear/Jira ID, full ticket URL, supplied Markdown path contents, verbatim fallback text. Ask if unreliable.
-4. Resolve PR number, URL and matching head noninteractively.
-   - If absent create a draft assigned to yourself with explicit head, remote/fork choices and repo-compliant title/body. If commit prefixes determine the title, stop on conflicting branch commit subjects.
-   - Use `pr` with spec, landed changes and actual validation. Verify created head. Attach each screenshot via `--attach` on create/edit.
-5. Scan comments for `<summary><summary_title></summary>`. If present run only the sandbox step below and report `review already complete`. Only user deletion permits another review.
+Resolve the ticket, spec or task and match the PR by head repo and branch. Read [review details](../rocket/references/rocket-review-details.md). Reuse your own summary only for the same profile, scope and base. Skip review only with a clean checkout at the PR head, every reviewer’s `APPROVE` and passing verification on that exact SHA, and no blockers.
+
+## Prepare each revision
+
+1. Fetch the PR base (default `origin/main`). Run `comment-reaper` against it. Commit scoped changes per repo rules and rebase onto the latest base.
+2. Run required checks and prove behavior on that commit. Use `verify-sandbox` for real services. Rerun affected checks after fixes or rebases. Refresh stale proof. Record results by SHA.
+3. Push with upstream, using `--force-with-lease` only for your own rebased branch. Write the body with `pr`. Preserve author edits.
+4. For visual changes, follow [show-me](../../sym_linked/show-me/SKILL.md)’s presentation guidance in `## Evidence`. Capture the real app. Prefer before/after screenshots for layout or a short demo video for interactions. Embed sanitized media (`--attach` per file where supported). If capture or upload fails, explain and include execution output.
+5. Create a draft per repo rules with explicit head and base or update the existing PR. Verify uploads and matching local, upstream and PR heads.
 
 ## Review
 
-Read [review details](../rocket/references/rocket-review-details.md) from the real directory for runner commands, prompts, recovery, diary and reports. Start a fresh diary.
+Run configured reviewers sequentially on the pushed SHA alongside CI. Review the full diff. When a previous review covers an ancestor under the same scope, base and profile, focus on the delta, prior findings and affected paths.
 
-Run reviewers sequentially. Each round reviews pushed HEAD. Validate every finding against spec and reachable code before deciding the entire batch.
+Validate findings against the spec and reachable code. Block unmet goals, regressions and credible security, data-loss or concurrency risks. Explain dismissals. Batch minimal fixes in one commit per round. Repeat preparation and review for every changed head, including conditional fixes.
 
-- Block broken goals or acceptance, realistic incorrect in-scope behavior and credible security, data loss/corruption or required-path concurrency failures. Treat speculative edges, hardening, maintainability, simplification, excess-scale performance and out-of-scope improvements as non-blocking.
-- Patch validated improvements minimally, preferring deletion or narrowing. Patch non-blockers only when small and clearly better. Give one-line reasons for declined follow-ups. Compare `git diff --shortstat <base>` each round and cut growth first.
-- Push real fixes in one follow-up commit per round. Amend only on request. Record dispositions and exact verdict in diary. After two disputed rounds record `[open: blocker]` with both sides.
--Close on either approval, unchanged HEAD or only Low/Uncertain findings. Classify remaining open findings.
-- Repeat only after `NEEDS FIXES` with fixes pushed, up to `max_rounds`. Extend to 5 while Critical/High security, auth, data-loss or concurrency issues await a clean round.
-
-## Finish
-
-1. Run `comment-reaper` against base. Commit, push and record any reshaping as post-round changes.
-2. Run `verify-sandbox` unless already run for this PR.
-3. Post exactly one diary-derived summary comment and report per review details.
+Stop on unanimous `APPROVE`, no progress or `max_rounds` (up to five for critical security, auth, data or concurrency issues). Mark unresolved blockers and any unapproved or unverified head `[open: blocker]`. Update the PR summary and report. Never merge.

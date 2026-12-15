@@ -1,21 +1,16 @@
 ---
 name: rocket
-description: "Ship a ticket or task test-first through critique, review and PR monitoring. Merge on lift-off."
+description: "Ship a ticket or task through independent review and PR monitoring. Merge on lift-off."
 disable-model-invocation: true
 ---
 
 `$rocket [gpt] [lift-off] <task>` defaults to `claude`. A configured tracker key/URL defines tracked work. Otherwise use request and conversation. `lift-off` anytime authorizes readying and merging through the gate.
 
-Run `uv run --script "<skill-dir>/scripts/resolve_config.py" <claude|gpt>`. Use only its output. Stop on failure or unavailable configured runner/model.
+Run `uv run --script "<skill-dir>/scripts/resolve_config.py" <claude|gpt>`. Use only its output. Stop on failure or a missing required runner/model.
 
 ## Resume
 
-Read task and repo guidance. Report entry step and completed steps. Resume at first missing result using current branch and checkout after setup.
-
-- Fresh → 1. Existing work on default branch → `git switch -c <branch>` first.
-- Feature work without PR → finish test-first then 5.
-- PR without Rocket Review summary → 6.
-- Reviewed PR → 7. Verify and flag later commits as unreviewed.
+Resume at the first missing result. Keep existing work in its checkout, branching off default before edits. For an existing PR resume at step 5.
 
 ## 1. Checkout
 
@@ -35,30 +30,22 @@ Read full spec, instructions, code, tests, docs and Git state until behavior, bo
 
 ## 2. Align
 
-State problem, outcome, scope and constraints. Await confirmation/correction unless already settled. Ask only unresolved material questions about acceptance, scope, visible behavior, API/data contracts, public test seam or irreversible architecture. Ask individually up to three, then flag unreadiness and batch remaining questions. State reversible assumptions and obvious seams.
-
-Proceed autonomously, stating decisions. Ask via question tool with PR link, blocker and recommended option first for impossible proof, unfixable gate, obsolete PR, closure or action affecting data, production, outside resources or another branch.
+Resolve questions from the repo. Ask about remaining material decisions in one batch. State reversible assumptions and choose obvious public test boundaries. Ask before changing agreed scope or behavior, making irreversible decisions or touching live data, production or other branches.
 
 ## 3. Critique
 
-Plan behavior, affected areas, seams, red-green slices and verification. Send full task, plan, repo path and rules to the configured read-only critic via matching `call-claude`, `call-codex` or `call-cursor`. Pass configured `--model`, `--effort`, `--reasoning-effort` and `--timeout-ms` where present.
-
-Ask in order what to cut, simpler repo-native options, outside dependencies and remaining risks. Run baselines and tests concurrently. Await full critique, weigh every point and state decisions. Repeat only on failure or request.
+For architectural, cross-system, ambiguous or hard-to-reverse work, send the task, plan, repo path and rules to the configured critic via `call-claude`, `call-codex` or `call-cursor` with configured model, effort and timeout. Request read-only feedback on cuts, alternatives and risks. Run baselines concurrently. Weigh the full critique before coding.
 
 ## 4. Implement
 
-Read and follow `tdd` within scope using step 2's seam decision. Always write failing tests before production changes. Capture visible frontend before/after screenshots when possible.
+Capture the original UI before visual changes when feasible. For behavior changes and bugs, use `tdd`’s red-green loop. Alignment settles test boundaries. Prove other changes directly.
 
-## 5. Verify and push
+## 5. Review
 
-Run targeted tests and required checks. Use `verify-sandbox` where real services prove behavior best. Fix relevant failures and disclose others. Confirm branch, commit per rules, fetch and rebase on `origin/main`. Revalidate if base moved. Push with upstream to `origin/<resolved-branch>` and verify upstream equals HEAD.
+Run `rocket-review` with `review_profile.name`, spec and captured evidence. It owns cleanup, rebase, verification, push and independent review. Start the `babysit-pr` wait alongside review where supported.
 
-## 6. Review
+## 6. Babysit
 
-Run `rocket-review` with `review_profile.name`, spec and screenshots. Hold merge for any `[open: blocker]` and lead the report with it.
+Run `babysit-pr` with Rocket’s review gate. Keep draft until `lift-off`. Hold merge for blockers or unconfirmed changes to scope or visible behavior.
 
-## 7. Babysit
-
-Run `babysit-pr`. Keep draft unless `lift-off` authorizes merging. Hold merge for user confirmation if assumptions changed visible behavior or scope.
-
-For tickets run `context-sync`. Report post-alignment assumptions first, checkout, branch, PR URL, behavior, commits, proof/screenshots, review ledger, monitoring outcome and caveats. End with merge commit or open state.
+For tickets run `context-sync`. Report blockers first, PR link, material assumptions, verdict, proof, risks and open status or merge commit.

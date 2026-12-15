@@ -35,7 +35,6 @@ review_profiles:
   sol:
     slash_command: /code-review-ar
     summary_title: Rocket Review Summary
-    diary_name: rocket_review
     reviewers:
       - name: Sol
         runner: codex
@@ -47,7 +46,6 @@ review_profiles:
   opus:
     slash_command: /code-review-ar
     summary_title: Rocket Review Summary
-    diary_name: rocket_review
     reviewers:
       - name: Opus
         runner: claude
