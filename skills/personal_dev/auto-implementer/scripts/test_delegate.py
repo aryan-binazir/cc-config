@@ -19,12 +19,12 @@ class DelegateCompletionTest(unittest.TestCase):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp_dir.cleanup)
         self.root = Path(self.temp_dir.name)
-        scripts = self.root / "lead" / "scripts"
+        scripts = self.root / "auto-implementer" / "scripts"
         scripts.mkdir(parents=True)
         for name in ("delegate.py", "resolve_config.py"):
             shutil.copy2(SCRIPTS / name, scripts / name)
         self.delegate = scripts / "delegate.py"
-        (scripts.parent / "lead.example.yaml").write_text(
+        (scripts.parent / "auto-implementer.example.yaml").write_text(
             "workers:\n"
             "  implement: {runner: codex}\n"
             "  explore: {runner: codex, kind: explore}\n",

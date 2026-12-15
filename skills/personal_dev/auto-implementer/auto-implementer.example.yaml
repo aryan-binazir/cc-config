@@ -1,4 +1,4 @@
-# Copy this file to lead.local.yaml and edit the copy.
+# Copy this file to auto-implementer.local.yaml and edit the copy.
 # The gitignored local file is used instead of this example when it exists.
 # Workers are defined in the selected file. Name them anything and give each
 # a description of what it is good at; the agent picks by description.

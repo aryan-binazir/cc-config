@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["PyYAML>=6.0.2"]
 # ///
-"""Inspect lead.local.yaml, or lead.example.yaml when local is absent.
+"""Inspect auto-implementer.local.yaml, or auto-implementer.example.yaml when local is absent.
 
 Shared YAML loading helpers for delegate.py live here too.
 """
@@ -33,14 +33,14 @@ def load_yaml_file(path: Path) -> dict[str, Any]:
     return data
 
 
-def load_config(lead_dir: Path) -> dict[str, Any]:
-    local = lead_dir / "lead.local.yaml"
-    return load_yaml_file(local if local.exists() else lead_dir / "lead.example.yaml")
+def load_config(skill_dir: Path) -> dict[str, Any]:
+    local = skill_dir / "auto-implementer.local.yaml"
+    return load_yaml_file(local if local.exists() else skill_dir / "auto-implementer.example.yaml")
 
 
-def resolve(lead_dir: Path, name: str | None) -> dict[str, Any]:
-    local = lead_dir / "lead.local.yaml"
-    config = load_config(lead_dir)
+def resolve(skill_dir: Path, name: str | None) -> dict[str, Any]:
+    local = skill_dir / "auto-implementer.local.yaml"
+    config = load_config(skill_dir)
     workers = config.get("workers") or {}
     errors: list[str] = []
 
@@ -53,7 +53,7 @@ def resolve(lead_dir: Path, name: str | None) -> dict[str, Any]:
     return {
         "ok": not errors,
         "errors": errors,
-        "lead_dir": str(lead_dir),
+        "skill_dir": str(skill_dir),
         "local_exists": local.exists(),
         "workers": sorted(workers),
         "worker": {"name": name, "config": worker},
@@ -61,13 +61,13 @@ def resolve(lead_dir: Path, name: str | None) -> dict[str, Any]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Inspect the selected lead config and resolve a worker tier.")
+    parser = argparse.ArgumentParser(description="Inspect the selected worker config and resolve a worker tier.")
     parser.add_argument("--pretty", action="store_true", help="Pretty-print JSON output.")
-    parser.add_argument("--lead-dir", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--skill-dir", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--worker", help="Worker name from config. Defaults to defaults.worker.")
     args = parser.parse_args()
     try:
-        emit(resolve(args.lead_dir, args.worker), pretty=args.pretty)
+        emit(resolve(args.skill_dir, args.worker), pretty=args.pretty)
         return 0
     except Exception as exc:  # noqa: BLE001 - CLI boundary.
         emit({"ok": False, "failure_mode": "script_error", "error": str(exc)}, pretty=args.pretty)

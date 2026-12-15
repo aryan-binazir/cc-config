@@ -12,7 +12,7 @@ import yaml
 SKILLS = Path(__file__).resolve().parents[1] / "skills/personal_dev"
 NAMES = (
     "call-claude", "call-codex", "call-cursor", "ask-adversary-in-block",
-    "lead", "rocket", "verify-sandbox", "pr-comments",
+    "auto-implementer", "rocket", "verify-sandbox", "pr-comments",
 )
 
 
@@ -52,8 +52,8 @@ class SkillConfigTest(unittest.TestCase):
             result = module.resolve_profiles(directory, None, None)
         self.assertEqual(result["review_profiles"], {"sol": ["codex"], "opus": ["claude"]})
 
-    def test_lead_worker_efforts(self) -> None:
-        config = yaml.safe_load((SKILLS / "lead/lead.example.yaml").read_text())
+    def test_auto_implementer_worker_efforts(self) -> None:
+        config = yaml.safe_load((SKILLS / "auto-implementer/auto-implementer.example.yaml").read_text())
         self.assertEqual(
             {name: worker["reasoning_effort"] for name, worker in config["workers"].items()},
             {"xhigh": "xhigh", "high": "high", "medium": "medium", "low": "low",
@@ -75,7 +75,7 @@ class SkillConfigTest(unittest.TestCase):
                 spec.loader.exec_module(module)
                 example = directory / f"{name}.example.yaml"
                 local = directory / f"{name}.local.yaml"
-                if name == "lead":
+                if name == "auto-implementer":
                     baseline = {"workers": {"audit": {"model": "example", "extra": 1}}}
                     selected = {"workers": {"audit": {"model": "local"}}}
                     resolve = lambda module=module, directory=directory: module.resolve(directory, "audit")["worker"]["config"]
@@ -115,7 +115,7 @@ class SkillConfigTest(unittest.TestCase):
                     example.write_text(yaml.safe_dump(baseline))
                     with self.assertRaises(yaml.YAMLError):
                         resolve()
-                    if name not in ("lead", "rocket", "pr-comments"):
+                    if name not in ("auto-implementer", "rocket", "pr-comments"):
                         local.write_text("{}")
                         with self.assertRaises(ValueError):
                             resolve()

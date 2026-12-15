@@ -5,7 +5,7 @@
 # ///
 """Run a task on the configured worker model. One command, zero agent tokens.
 
-Resolves the worker from lead.local.yaml, or lead.example.yaml when local is absent,
+Resolves the worker from auto-implementer.local.yaml, or auto-implementer.example.yaml when local is absent,
 builds the runner command with the local flag conventions, executes it, and
 writes the worker's output to a report file under _scratch/implementer/.
 The worker is told to keep a summary file there too, so a summary survives even
@@ -379,8 +379,8 @@ def main() -> int:
         return fail("this process is the delegated worker: do the work directly and fan out through your runtime's native sub-agents")
     sweep_stale_files(args.cwd)
 
-    lead_dir = Path(__file__).resolve().parents[1]
-    config = load_config(lead_dir)
+    skill_dir = Path(__file__).resolve().parents[1]
+    config = load_config(skill_dir)
     workers = config.get("workers") or {}
     if args.list:
         print(json.dumps({n: (w or {}).get("description") for n, w in workers.items()}, indent=2))
