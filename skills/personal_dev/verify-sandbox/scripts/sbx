@@ -138,7 +138,8 @@ cmd_pg() {
     -e POSTGRES_USER=sbx -e POSTGRES_PASSWORD=sbx -e POSTGRES_DB=sbx \
     -p "127.0.0.1::5432" \
     "${POSTGRES_IMAGE}:${ver}" >/dev/null
-  wait_or_remove "$name" 120 pg_isready -U sbx -d sbx
+  # The temporary initialization server accepts Unix socket connections only.
+  wait_or_remove "$name" 120 pg_isready -h 127.0.0.1 -p 5432 -U sbx -d sbx
   echo "container=${name}"
   echo "DATABASE_URL=postgres://sbx:sbx@127.0.0.1:$(host_port "$name" 5432)/sbx?sslmode=disable"
 }
