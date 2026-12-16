@@ -1,6 +1,6 @@
 ---
 name: orchestrator
-description: "Run Rocket tickets continuously. Show verified drafts or merge them with lift-off."
+description: "Work through a queue of tickets until each is ready for review or merged."
 disable-model-invocation: true
 ---
 
