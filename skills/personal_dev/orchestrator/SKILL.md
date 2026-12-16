@@ -32,6 +32,14 @@ Start now. Repeat on worker results, PR events and user decisions.
 4. Show each verified draft as soon as Rocket approves the current head, required checks pass, the bot window closes and findings are resolved. Include the ID, PR, head, behavior, evidence links and what needs judgment. Merge authorized tickets through the gate below. Refill slots before waiting on host notifications.
 5. Pause only when no work can advance. Show outstanding tickets, blockers and next actions. Give the exact resume command if the host can't wake you. For tracked tickets handle [context-sync](../context-sync/SKILL.md) once at landing or handoff, within posting permissions.
 
+## Worker dispatch
+
+- In T3 Code, use delegated tasks and completion events. Request worktree isolation in worktree mode and a shared checkout in branch mode.
+- Inside Herdr (`HERDR_ENV=1`), when authorized, follow the `herdr` skill. Use Rocket's checkout step first, then start a named agent per ticket in a pane at that path.
+- Elsewhere, use native subagents or a supported CLI runner.
+
+Run Rocket's checkout step once per new ticket unless the host supplied a worktree. In that case verify the repo, base, branch and clean path, then reuse it. Pause on mismatch. Record the host and worker identifiers (task ID or pane ID and agent name) in the checkpoint. Reconnect to live workers on resume. Treat completion events as a signal to verify the PR and evidence.
+
 ## Worker brief
 
 Pass Rocket's absolute path, ticket, spec, repo, target base, profile and evidence requirements. Apply these overrides to Rocket.
