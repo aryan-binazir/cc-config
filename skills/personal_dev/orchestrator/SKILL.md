@@ -22,6 +22,8 @@ For `$orchestrator resume <slug>` or follow-ups, use the named or current queue.
 
 ## Run
 
+Before dispatch, resolve [Rocket](../rocket/SKILL.md) from this skill's real directory. Run its `scripts/resolve_config.py` for the selected profile. Require `ok: true`. Use `plan_profile.config.checkout` to set concurrency. In branch mode, allow one worker at a time per repo. Parallel workers require separate worktrees.
+
 Start now. Repeat on worker results, PR events and user decisions.
 
 1. Refresh children and dependencies. Require the prerequisite change on the target branch. Surface cycles, missing children and external blockers. Revisit parked tickets when their blocker changes.
@@ -32,11 +34,12 @@ Start now. Repeat on worker results, PR events and user decisions.
 
 ## Worker brief
 
-Resolve [Rocket](../rocket/SKILL.md) relative to this skill's real directory. Pass its absolute path, ticket, spec, repo, target base, profile and evidence requirements. Apply these overrides to Rocket.
+Pass Rocket's absolute path, ticket, spec, repo, target base, profile and evidence requirements. Apply these overrides to Rocket.
 
-- One draft PR per ticket. Use the requested or default branch for `--base-branch`, review and PR base. Parallel tickets require separate worktrees. With branch mode, run one worker per repo and verify the active branch before every handoff. Assign stable local IDs. For T1 use `<slug>-t1` as Rocket's unticketed task slug.
+- One draft PR per ticket. Use the requested or default branch for `--base-branch`, review and PR base. Assign stable local IDs. For T1 use `<slug>-t1` as Rocket's unticketed task slug.
 - Follow Rocket through `rocket-review`. Skip the step 5 wait and all of step 6. Return the checkout, branch, PR, full head SHA, evidence and blockers.
-- On interruption, confirm the old worker stopped. Verify checkout, branch and ownership of pending edits. Preserve owned edits and resume in place without repeating checkout setup. Pause that ticket on ambiguous ownership.
+- Before any retry, confirm the previous worker stopped. In branch mode with a clean checkout, use Rocket's `scripts/ensure_branch.py --checkout-mode branch` with the recorded ticket, branch and base to switch back. Require `ok: true` and verify the checkout and active branch before edits or rebases.
+- In a dirty checkout, resume in place without checkout setup only if the branch and pending edits belong to that ticket. Otherwise preserve the edits and pause that checkout.
 - For corrections and confirmed failures, record the blocker and resume at implementation in the same checkout, even for an existing PR. Apply the fix before rerunning review on that PR.
 
 ## Evidence
@@ -51,6 +54,8 @@ Reuse proof only for identical scope, current target tip and PR head. Explain in
 
 Test interacting changes together before merge in a disposable checkout. Record the tested SHAs and clean up. Merge one PR at a time per base. Recheck scope, permission, current base, head and Rocket's full gate immediately before merging. Require `--match-head-commit <verified-sha>` or an equivalent atomic head check. Otherwise pause that ticket.
 
-A changed target tip, head or scope invalidates readiness. Refresh proof and independent review before retrying. In-scope fixes and rebases retain ticket or queue permission. Revision-specific permission expires on a head change. Confirm each merge before releasing dependents.
+A changed target tip, head or scope invalidates readiness and requires fresh verification and independent review. Flag stale bases immediately and have the worker rebase onto the current tip before those checks. When merging a batch into one base, refresh only the next candidate at a time.
+
+In-scope fixes and rebases retain ticket or queue permission. Revision-specific permission expires on a head change. Confirm each merge before releasing dependents.
 
 After all tickets land, verify the original goal on the final base. If it fails, report the failing steps and landed SHAs. Ask how to proceed before adding work or reverting. Only report completion on success.
