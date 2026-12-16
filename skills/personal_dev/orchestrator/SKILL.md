@@ -1,48 +1,56 @@
 ---
 name: orchestrator
-description: "Run Rocket tickets in parallel and present verified drafts for review."
+description: "Run Rocket tickets continuously. Show verified drafts or merge them with lift-off."
 disable-model-invocation: true
 ---
 
-`$orchestrator <parent issue | ticket list | local plan>` runs continuously within that scope. `resume` continues it. `status` and `show T2` only inspect progress.
+`$orchestrator [lift-off] <parent issue | ticket list | local plan>` runs one queue. Keep advancing every independent ticket while others await decisions, checks or merges.
 
-## Queue
+## Scope and permission
 
-Read the spec, implementation tickets, acceptance criteria and blocking links. Preserve ticket IDs or assign stable T1, T2, … for local work. Keep decisions from Wayfinder as context. If the plan lacks tickets, propose independently shippable slices for the user to confirm.
+Read the spec, acceptance criteria and dependencies. For a parent, enumerate every page of children recursively. Account for every child, including completed work. Use grouping issues and Wayfinder decisions as context. If the plan lacks implementation tickets, propose shippable slices for confirmation.
 
-Keep an untracked checkpoint at `_scratch/orchestrator/<slug>.md` in the starting checkout. Record scope, dependencies and each ticket's state, worker, checkout, PR, base and head SHAs, evidence, review decisions and next action. Update it on each transition. On start or resume reconcile with live workers, Git, PRs and the tracker before dispatch. Recover work in place. Only the user can authorize a merge.
+Keep drafts open by default. Only the user's explicit instruction authorizes merging. `lift-off` at launch or later covers the agreed queue, including tickets still blocked. A narrower request covers only named tickets or revisions. Respect later holds, limits and withdrawals immediately. Hold new tickets and scope changes for confirmation.
 
-Identify promises shared across tickets. For risky new protocols, model competing actions with TLA+ before implementation. For a rule that must hold at every size, use a Lean 4 proof where warranted. Read the installed `statechart` instructions to check and explain either. Feed counterexamples back into the design. Hold only affected work for unresolved decisions.
+Handle follow-ups conversationally. Answer progress questions without changing state. A requested correction blocks that ticket until implemented and verified. Keep other tickets moving.
+
+## Checkpoint
+
+Give each run a unique slug. Save its checkpoint at `$(git rev-parse --path-format=absolute --git-common-dir)/orchestrator/<slug>.md` in the starting repo. Record source, scope, target branches, user instructions and each ticket's dependencies, state, worker, checkout, branch, PR, base and head SHAs, evidence and next action. Update on every transition.
+
+For `$orchestrator resume <slug>` or follow-ups, use the named or current queue. If neither is clear, select the only active queue or ask. Before dispatch, reconcile with the tracker, live workers, Git and PRs. Reuse existing work. Verify merge authority against the user's actual instructions.
+
+## Run
+
+Start now. Repeat on worker results, PR events and user decisions.
+
+1. Refresh children and dependencies. Require the prerequisite change on the target branch. Surface cycles, missing children and external blockers. Revisit parked tickets when their blocker changes.
+2. Claim each pending, unblocked ticket in the checkpoint before dispatch. Fill free slots immediately. Serialize conflicting edits and per-repo checkout setup. Track active workers to avoid duplicate dispatch.
+3. Validate results as they arrive. Only the orchestrator watches PRs and merges. Use [babysit-pr](../babysit-pr/SKILL.md) for notifications, comment triage and merge checks. Delegate all edits, fixes and rebases to the owning worker. Park a ticket if a retry makes no progress. Record what would unblock it.
+4. Show each verified draft as soon as Rocket approves the current head, required checks pass, the bot window closes and findings are resolved. Include the ID, PR, head, behavior, evidence links and what needs judgment. Merge authorized tickets through the gate below. Refill slots before waiting on host notifications.
+5. Pause only when no work can advance. Show outstanding tickets, blockers and next actions. Give the exact resume command if the host can't wake you. For tracked tickets handle [context-sync](../context-sync/SKILL.md) once at landing or handoff, within posting permissions.
 
 ## Worker brief
 
-Resolve [Rocket](../rocket/SKILL.md) from this skill's real directory. Give each worker its absolute path, one ticket, repo, spec, verification requirements and requested Rocket profile. Follow Rocket through independent review only. Rocket owns checkout. Parallel tickets need separate worktrees. Workers return the draft PR, full head SHA, evidence and blockers. Only the orchestrator watches and merges.
+Resolve [Rocket](../rocket/SKILL.md) relative to this skill's real directory. Pass its absolute path, ticket, spec, repo, target base, profile and evidence requirements. Apply these overrides to Rocket.
 
-## Run until settled
-
-Run immediately and on each worker result, PR event or user reply.
-
-1. Refresh the queue. A dependency clears when its change is present in the target base. Trace cycles, missing dependencies and failed prerequisites to the ticket that needs action.
-2. Dispatch pending, unblocked tickets up to capacity. Serialize conflicting edits. Claim each ticket in the checkpoint before launch. Reuse its worker, checkout and draft PR on retries.
-3. Validate each result as it arrives. Return failures, conflicts and user corrections to the worker. Recover interrupted workers after confirming they stopped. Park a ticket after a retry makes no progress. Record the specific event that would unblock it. Ask the user only for decisions you can't resolve. Keep unrelated work moving.
-4. Present newly ready drafts immediately. Refill free slots without waiting for the batch or human review. Use [babysit-pr](../babysit-pr/SKILL.md) for PR events and Rocket's gate. Reconsider parked tickets when their blocker changes. Wait on host notifications only when nothing can advance.
-5. When only human or external blockers remain, show the inbox and the next unblock action for each. Provide the exact resume command if the host can't wake you. Finish only when every in-scope change has landed and the combined behavior passes, or the user stops the run.
+- One draft PR per ticket. Use the requested or default branch for `--base-branch`, review and PR base. Parallel tickets require separate worktrees. With branch mode, run one worker per repo and verify the active branch before every handoff. Assign stable local IDs. For T1 use `<slug>-t1` as Rocket's unticketed task slug.
+- Follow Rocket through `rocket-review`. Skip the step 5 wait and all of step 6. Return the checkout, branch, PR, full head SHA, evidence and blockers.
+- On interruption, confirm the old worker stopped. Verify checkout, branch and ownership of pending edits. Preserve owned edits and resume in place without repeating checkout setup. Pause that ticket on ambiguous ownership.
+- For corrections and confirmed failures, record the blocker and resume at implementation in the same checkout, even for an existing PR. Apply the fix before rerunning review on that PR.
 
 ## Evidence
 
-Reuse proof for the same scope, base and head. Run missing checks yourself. Mark inapplicable checks with a reason. Missing or failed required proof blocks readiness.
+Reuse proof only for identical scope, current target tip and PR head. Explain inapplicable checks. Missing or failed required proof blocks readiness. Run missing checks read-only or in disposable checkouts. Workers own all tracked changes and submit them for review.
 
-- Exercise each changed behavior live through its public interface. Use [verify-sandbox](../verify-sandbox/SKILL.md) for real services, including failure cases and cleanup.
-- Run affected project verification skills. For uncovered high-risk properties follow `create-formal-verification-skill`. For drift follow `maintain-formal-verification-skill`. Check model steps against the implementation, state bounds and proof gaps, and replay counterexamples against real code. Never weaken a property to pass.
-- For performance claims or sensitive paths, compare base and head under the same isolated workload. Check equivalent results and report repeated measurements against the agreed target.
-- Before merging interacting changes, exercise their shared journey and invariants together in a disposable checkout. Record the tested SHAs and clean up. Rerun affected checks when inputs change. Verify the original objective on the final base.
+- Before risky implementations, model competing actions in TLA+ or prove size-independent rules in Lean 4 where warranted. Read the installed `statechart` instructions to check and explain results. Resolve counterexamples before proceeding with affected tickets.
+- Workers run project verification skills. For uncovered high-risk rules, have the worker follow `create-formal-verification-skill`. For drift the worker follows `maintain-formal-verification-skill`. Check assumptions against real code, report bounds and gaps, and replay failures. Never weaken a rule to pass.
+- Exercise changed behavior live. Use [verify-sandbox](../verify-sandbox/SKILL.md) for real services, edge cases and cleanup. For performance-sensitive changes, repeat the same isolated workload on base and head. Check equivalent results and compare against the target.
 
-## Review inbox
+## Merge and finish
 
-**Ready for human review** requires Rocket approval, passing required checks and evidence on the current revision, and no open blocker. Keep the PR draft. Show ID, linked PR, head, behavior, evidence links and what to inspect. Group the rest by queued, running, blocked, accepted and landed.
+Test interacting changes together before merge in a disposable checkout. Record the tested SHAs and clean up. Merge one PR at a time per base. Recheck scope, permission, current base, head and Rocket's full gate immediately before merging. Require `--match-head-commit <verified-sha>` or an equivalent atomic head check. Otherwise pause that ticket.
 
-- `accept T1 T3` records the user's acceptance of those ready revisions and leaves drafts open.
-- `reject T2 <reason>` withdraws acceptance and merge permission and returns T2 for revision.
-- `lift-off T1` or `lift-off all accepted` authorizes only the selected accepted revisions. Recheck each through Rocket's merge gate. Confirm the merge before releasing dependents.
+A changed target tip, head or scope invalidates readiness. Refresh proof and independent review before retrying. In-scope fixes and rebases retain ticket or queue permission. Revision-specific permission expires on a head change. Confirm each merge before releasing dependents.
 
-A changed head or scope revokes readiness, acceptance and merge permission. Recheck the affected evidence and return the new revision for review.
+After all tickets land, verify the original goal on the final base. If it fails, report the failing steps and landed SHAs. Ask how to proceed before adding work or reverting. Only report completion on success.

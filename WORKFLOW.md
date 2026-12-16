@@ -1,7 +1,7 @@
 # From idea to merge
 
 For one defined change, run [`$rocket <ticket>`](skills/personal_dev/rocket/SKILL.md).
-For several tickets, start at the first step you need.
+For several tickets, start at the first step you need. Install the unlinked planning and formal verification skills separately.
 
 ## Plan
 
@@ -11,9 +11,14 @@ For several tickets, start at the first step you need.
 
 ## Run the queue
 
-Give [`$orchestrator`](skills/personal_dev/orchestrator/SKILL.md) a parent issue, ticket list or local plan. It checks risky designs before coding and runs Rocket workers in parallel, one draft PR per ticket. If T2 needs T1, T2 waits until T1 lands. T3 can proceed while you review T1.
+Give [`$orchestrator`](skills/personal_dev/orchestrator/SKILL.md) a parent issue, ticket list or local plan.
 
-Worker results, PR events and your replies keep the queue moving. If the host can't wake it, run `$orchestrator resume` in the starting checkout.
+- `$orchestrator <parent>` works through every child and brings verified drafts to you.
+- `$orchestrator lift-off <parent>` also authorizes merges as each ticket clears review and verification.
+
+Rocket workers run independently, one draft PR per ticket. In a local plan, T1 means the first ticket. If T2 needs T1, T2 waits for T1 to land. T3 can proceed while you review T1.
+
+Worker results, PR events and replies keep the queue moving. If the host can't wake it, use `$orchestrator resume <slug>` in the starting repo. The slug identifies your queue.
 
 ## What the verification skills do
 
@@ -31,9 +36,11 @@ A proof about queue order says nothing about two printers claiming the same job.
 
 ## Review and merge
 
-- `status` lists the queue. `show T1` shows the draft, independent review and evidence. For performance claims, look for repeated comparisons on the same workload.
-- `reject T1 <reason>` sends it back. `accept T1` approves that revision. A changed head or scope needs fresh acceptance.
-- `lift-off T1` or `lift-off all accepted` authorizes merging through Rocket's checks. The orchestrator tests interacting changes together before merge and verifies the original goal after everything lands.
+Reply in the same conversation. Ask what's blocking T2, request a change to T1, or say "merge T1 and T3" to authorize just those tickets. Say `lift-off` to authorize the whole agreed queue, including tickets still blocked.
+
+Check the evidence on each draft. Performance claims need repeated comparisons on the same workload. Fixes and rebases need fresh checks and review. Permission for a specific revision expires when that revision changes.
+
+The orchestrator tests interacting changes together before merge and verifies the original goal after everything lands.
 
 ## When a mistake repeats
 
