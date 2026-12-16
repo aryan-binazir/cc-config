@@ -12,7 +12,7 @@ Resolve the ticket, spec or task and match the PR by head repo and branch. Read 
 ## Prepare each revision
 
 1. Fetch the PR base (default `origin/main`). Run `comment-reaper` against it. Commit scoped changes per repo rules and rebase onto the latest base.
-2. Find the repo’s live and formal verification skills and checks. Trace the full PR diff through shared code to affected flows and invariants. Run matching checks and all mandatory repo checks. Verify changed behavior live. Use `verify-sandbox` for real services. Record evidence by tested SHA. Missing or failed required checks block readiness.
+2. Find the repo’s live and formal verification skills and checks. Trace the full PR diff through shared code to affected flows and invariants. Run matching checks and all mandatory repo checks. Prefer project-specific live verification. Exercise uncovered behavior directly, using `verify-sandbox` for isolated services when needed. Reuse equivalent evidence for the same revision. Record evidence by tested SHA. Missing or failed required checks block readiness.
 3. Push with upstream, using `--force-with-lease` only for your own rebased branch. Write the body with `pr`. Preserve author edits.
 4. For visual changes, follow [show-me](../../sym_linked/show-me/SKILL.md)’s presentation guidance in `## Evidence`. Capture the real app. Prefer before/after screenshots for layout or a short demo video for interactions. Embed sanitized media (`--attach` per file where supported). If capture or upload fails, explain and include execution output.
 5. Create a draft per repo rules with explicit head and base or update the existing PR. Verify uploads and matching local, upstream and PR heads.

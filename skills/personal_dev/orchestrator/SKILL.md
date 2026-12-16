@@ -56,7 +56,7 @@ Reuse proof only for identical scope, current target tip and PR head. Explain in
 
 - Before risky implementations, model competing actions in TLA+ or prove size-independent rules in Lean 4 where warranted. Read the installed `statechart` instructions to check and explain results. Resolve counterexamples before proceeding with affected tickets.
 - Workers run project verification skills. For uncovered high-risk rules, have the worker follow `create-formal-verification-skill`. For drift the worker follows `maintain-formal-verification-skill`. Check assumptions against real code, report bounds and gaps, and replay failures. Never weaken a rule to pass.
-- Exercise changed behavior live. Use [verify-sandbox](../verify-sandbox/SKILL.md) for real services, edge cases and cleanup. For performance-sensitive changes, repeat the same isolated workload on base and head. Check equivalent results and compare against the target.
+- Follow [Rocket Review](../rocket-review/SKILL.md) for live verification. For performance-sensitive changes, repeat the same isolated workload on base and head. Check equivalent results and compare against the target.
 
 ## Merge and finish
 
