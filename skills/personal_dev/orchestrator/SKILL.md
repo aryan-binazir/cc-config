@@ -54,9 +54,8 @@ Pass Rocket's absolute path, ticket, spec, repo, target base, profile and eviden
 
 Reuse proof only for identical scope, current target tip and PR head. Explain inapplicable checks. Missing or failed required proof blocks readiness. Run missing checks read-only or in disposable checkouts. Workers own all tracked changes and submit them for review.
 
-- Before risky implementations, model competing actions in TLA+ or prove size-independent rules in Lean 4 where warranted. Read the installed `statechart` instructions to check and explain results. Resolve counterexamples before proceeding with affected tickets.
-- Workers run project verification skills. For uncovered high-risk rules, have the worker follow `create-formal-verification-skill`. For drift the worker follows `maintain-formal-verification-skill`. Check assumptions against real code, report bounds and gaps, and replay failures. Never weaken a rule to pass.
-- Follow [Rocket Review](../rocket-review/SKILL.md) for live verification. For performance-sensitive changes, repeat the same isolated workload on base and head. Check equivalent results and compare against the target.
+- Follow [Rocket Review](../rocket-review/SKILL.md) for live and formal verification. When formal verification applies, check existing models and proofs before risky changes. Use `statechart` for TLA+ and Lean 4 results. Check assumptions against real code and report bounds and gaps. Replay and resolve counterexamples before proceeding. Never weaken a rule to pass.
+- For performance-sensitive changes, repeat the same isolated workload on base and head. Check equivalent results and compare against the target.
 
 ## Merge and finish
 
