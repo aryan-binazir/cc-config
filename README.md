@@ -7,6 +7,9 @@ Codex, Claude, Cursor, and related tools.
 `AGENTS.md` lists where each agent links it and holds instructions for working
 in this repo.
 
+[From idea to merge](WORKFLOW.md) covers planning, running a ticket queue,
+choosing verification skills and reviewing drafts.
+
 ## Hooks
 
 [`agent-hooks/`](agent-hooks/README.md) is one Go binary that enforces agent
