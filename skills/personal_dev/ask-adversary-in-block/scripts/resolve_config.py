@@ -14,7 +14,6 @@ from typing import Any
 import yaml
 
 CALL_SKILLS = {"claude": "call-claude", "codex": "call-codex", "cursor-agent": "call-cursor"}
-RUNNERS = {*CALL_SKILLS, "antigravity"}
 
 
 def load(path: Path) -> dict[str, Any]:
@@ -30,20 +29,25 @@ def load(path: Path) -> dict[str, Any]:
 
 def validate(config: dict[str, Any]) -> dict[str, Any]:
     runner = config.get("runner")
-    allowed = {"thought_level"} if runner == "antigravity" else {"effort", "reasoning_effort", "timeout_ms"}
-    unknown = sorted(set(config) - {"runner", "model"} - allowed)
-    if unknown:
-        raise ValueError(f"unknown config keys: {', '.join(unknown)}")
-
-    if runner not in RUNNERS:
-        raise ValueError(f"runner must be one of: {', '.join(sorted(RUNNERS))}")
-    if not isinstance(config.get("model"), str) or not config["model"]:
+    if not isinstance(runner, str) or not runner.strip():
+        raise ValueError("runner must be a non-empty string")
+    if not isinstance(config.get("model"), str) or not config["model"].strip():
         raise ValueError("model must be a non-empty string")
 
-    if runner == "antigravity":
-        if config.get("thought_level") not in ("low", "medium", "high", "xhigh"):
-            raise ValueError("thought_level must be low, medium, high or xhigh")
+    if "options" in config:
+        unknown = config.keys() - {"runner", "model", "options"}
+        options = config["options"]
+        if unknown or not isinstance(options, dict) or not all(
+            isinstance(k, str) and isinstance(v, (str, bool)) for k, v in options.items()
+        ):
+            raise ValueError("T3 requires runner, model and options mapping strings to strings or booleans")
         return config
+
+    if runner not in CALL_SKILLS:
+        raise ValueError("T3 runners require options")
+    unknown = config.keys() - {"runner", "model", "effort", "reasoning_effort", "timeout_ms"}
+    if unknown:
+        raise ValueError(f"unknown config keys: {', '.join(sorted(unknown))}")
 
     if runner != "claude":
         config.pop("effort", None)
@@ -66,17 +70,24 @@ def validate(config: dict[str, Any]) -> dict[str, Any]:
     return config
 
 
-def resolve(skill_dir: Path) -> dict[str, Any]:
+def resolve(skill_dir: Path, profile: str | None = None) -> dict[str, Any]:
     local = skill_dir / "ask-adversary-in-block.local.yaml"
-    config = validate(
-        load(local if local.exists() else skill_dir / "ask-adversary-in-block.example.yaml")
-    )
+    config = load(local if local.exists() else skill_dir / "ask-adversary-in-block.example.yaml")
+    # Flat local files still select a single runner.
+    if "profiles" in config or profile is not None:
+        name = profile or config.get("default")
+        profiles = config.get("profiles")
+        if not isinstance(name, str) or not isinstance(profiles, dict) or not isinstance(profiles.get(name), dict):
+            raise ValueError(f"missing adversary profile: {name}")
+        config = profiles[name]
+
+    config = validate(config)
     result = {"ok": True, "config": config, "local_exists": local.exists()}
-    if config["runner"] == "antigravity":
+    if "options" in config:
         result["target"] = {
-            "providerInstanceId": "antigravity",
+            "providerInstanceId": config["runner"],
             "model": config["model"],
-            "options": {"thought_level": config["thought_level"]},
+            "options": config["options"],
         }
     else:
         result["call_skill"] = CALL_SKILLS[config["runner"]]
@@ -87,10 +98,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Resolve the configured adversary."
     )
+    parser.add_argument("profile", nargs="?")
     parser.add_argument("--pretty", action="store_true")
     args = parser.parse_args()
     try:
-        payload = resolve(Path(__file__).resolve().parents[1])
+        payload = resolve(Path(__file__).resolve().parents[1], args.profile)
         print(
             json.dumps(
                 payload,
