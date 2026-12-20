@@ -12,6 +12,13 @@
 - Prefer few deep modules over many shallow ones: simple interfaces hiding complex implementations. A wrapper, helper, or layer that barely simplifies what it wraps belongs inline, in code the task already touches.
 - Don't extract code just to make it testable, and don't add an abstraction for a single caller — test through the module's real interface, and add the layer when a second consumer actually exists.
 
+## Local verification
+- Queue heavy checks through `verify-gate` when it's on `PATH`. Otherwise run them directly. Skip the queue for read-only exploration, edits, `git`, `gh` and fast single-file checks.
+- Use `verify-gate --full -- <cmd>` for repo gates like `make check`, `embtest check`, `scripts/check.sh` and full test, TLA+ or Docker sweeps.
+- Use `verify-gate --focused -- <cmd>` for targeted runs of `go test`, `golangci-lint`, `tlacheck.py`, `check-tla.mjs`, `tla/check`, `vitest`, `tsc`, `cargo test`, `cargo clippy`, `docker build` and Chromium tests.
+- While iterating, run targeted tests without `-count=1` so Go can reuse cached results. Save full `-race -count=1` and `make check` runs for final verification. Prefer having the parent agent run the full gate once on the combined tree.
+- Never run unbounded host-wide busy loops. Limit synthetic load to a few CPUs with `taskset` or a CPU quota, set a strict timeout and verify all child processes exit.
+
 ## Git conventions
 - Branches for Jira-backed work should be named `amb/XXXX-XXX`, where `XXXX-XXX` is the Jira issue key.
 - Commit message format: `type(PROJECT): description` (e.g. `fix(BBA): Added logging package`). Use only the Jira project key, not the full ticket key. Types: `feat`, `fix`, `chore`, `refactor`, `test`, `docs`, `build`, `ci`, `revert`. If there is no ticket, use `type(no-ticket): description`.
