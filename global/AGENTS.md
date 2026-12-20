@@ -14,9 +14,9 @@
 
 ## Local verification
 - Queue heavy checks through `verify-gate` when it's on `PATH`. Otherwise run them directly. Skip the queue for read-only exploration, edits, `git`, `gh` and fast single-file checks.
-- Where defined, run `make check` for PRs (lint, typecheck, unit tests, TLA `--drift-only` for metadata, hashes, writers and obligations without JVM/TLC). Run affected TLC models when `tla/` or covered code changes or drift is detected. Target Postgres, Chromium and Docker checks only for changed layers.
+- In repos with `make check-release`, run `make check` for PRs (lint, typecheck, unit tests, TLA `--drift-only` for metadata, hashes, writers and obligations without JVM/TLC). Run affected TLC models when `tla/`, a harness or covered code changes or drift is detected. Target Postgres, Chromium and Docker checks only for changed layers.
 - Before shipping to production, require `make check-release` on the release revision (all TLC models, `-race -count=1`, Postgres, Chromium, Docker builds and container smoke tests) where defined.
-- Use `verify-gate --focused -- <cmd>` for `make check` and targeted checks, `--full` for `make check-release` and full sweeps. Omit `-count=1` while iterating. Prefer one parent-run gate on the combined tree.
+- Use `verify-gate --focused -- <cmd>` for fast `make check` and targeted checks, `--full` for `make check-release` and full sweeps (including legacy `make check`). Omit `-count=1` while iterating. Prefer one parent-run gate on the combined tree.
 - Never run unbounded host-wide busy loops. Limit synthetic load to a few CPUs with `taskset` or a CPU quota, set a strict timeout and verify all child processes exit.
 
 ## Git conventions
