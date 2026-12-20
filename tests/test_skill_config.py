@@ -17,26 +17,34 @@ NAMES = (
 
 
 class SkillConfigTest(unittest.TestCase):
-    def test_adversary_antigravity_target(self) -> None:
-        spec = importlib.util.spec_from_file_location(
-            "adversary", SKILLS / "ask-adversary-in-block/scripts/resolve_config.py",
-        )
+    def test_adversary_uses_example_and_passes_through_t3_options(self) -> None:
+        skill = SKILLS / "ask-adversary-in-block"
+        spec = importlib.util.spec_from_file_location("adversary", skill / "scripts/resolve_config.py")
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         with tempfile.TemporaryDirectory() as tmp:
-            local = Path(tmp) / "ask-adversary-in-block.local.yaml"
-            config = {"runner": "antigravity", "model": "gemini-4-neon", "thought_level": "high"}
-            local.write_text(yaml.safe_dump(config))
-            result = module.resolve(local.parent)
+            directory = Path(tmp)
+            example = directory / "ask-adversary-in-block.example.yaml"
+            example.write_text((skill / example.name).read_text())
+            result = module.resolve(directory)
+            self.assertFalse(result["local_exists"])
             self.assertNotIn("call_skill", result)
             self.assertEqual(result["target"], {
                 "providerInstanceId": "antigravity", "model": "gemini-4-neon",
                 "options": {"thought_level": "high"},
             })
-            for level in (None, "invalid"):
-                local.write_text(yaml.safe_dump(config | {"thought_level": level}))
-                with self.assertRaisesRegex(ValueError, "thought_level"):
-                    module.resolve(local.parent)
+            self.assertEqual(module.resolve(directory, "opus")["call_skill"], "call-claude")
+            with self.assertRaisesRegex(ValueError, "profile"):
+                module.resolve(directory, "typo")
+            profile = {"runner": "alternate", "model": "other", "options": {"fast": False}}
+            local = directory / "ask-adversary-in-block.local.yaml"
+            local.write_text(yaml.safe_dump({"default": "custom", "profiles": {"custom": profile}}))
+            self.assertEqual(module.resolve(directory)["target"], {
+                "providerInstanceId": "alternate", "model": "other", "options": {"fast": False},
+            })
+            local.write_text("runner: alternate\nmodel: other\noptions: [invalid]")
+            with self.assertRaisesRegex(ValueError, "options"):
+                module.resolve(directory)
 
     def test_model_effort_defaults(self) -> None:
         def check(config: dict, opus_effort: str) -> None:
@@ -108,6 +116,11 @@ class SkillConfigTest(unittest.TestCase):
                     resolve = lambda module=module, directory=directory: module.resolve_profiles(directory, None, None)["defaults"]
                     expected = selected["defaults"]
                     fallback = baseline["defaults"]
+                elif name == "ask-adversary-in-block":
+                    baseline = yaml.safe_load((SKILLS / name / example.name).read_text())
+                    selected = {"runner": "codex", "model": "local", "reasoning_effort": "high", "timeout_ms": 5000}
+                    resolve = lambda module=module, directory=directory: module.resolve(directory)["config"]
+                    expected, fallback = selected, baseline["profiles"][baseline["default"]]
                 elif name == "pr-comments":
                     baseline = {"agent": "Example", "sweep_days": 99}
                     selected = {"agent": "Local"}
@@ -118,14 +131,8 @@ class SkillConfigTest(unittest.TestCase):
                 else:
                     baseline = yaml.safe_load((SKILLS / name / example.name).read_text())
                     selected = baseline | {"runtime" if name == "verify-sandbox" else "model": "local"}
-                    resolve = (
-                        lambda module=module, directory=directory, name=name: module.resolve(directory)["config"]
-                        if name == "ask-adversary-in-block" else module.resolve(directory)[0]
-                    )
+                    resolve = lambda module=module, directory=directory: module.resolve(directory)[0]
                     expected, fallback = selected, baseline
-                    if name == "ask-adversary-in-block":
-                        fallback = module.validate(dict(baseline))
-                        expected = module.validate(dict(selected))
                 with patch.dict(os.environ, {}, clear=True):
                     example.write_text(yaml.safe_dump(baseline))
                     self.assertEqual(resolve(), fallback)

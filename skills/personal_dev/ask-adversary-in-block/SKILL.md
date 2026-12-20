@@ -4,7 +4,7 @@ description: "Replace routine clarification with one configured adversarial cons
 disable-model-invocation: true
 ---
 
-Run `uv run --script "<skill-dir>/scripts/resolve_config.py"`. Stop on failure. Use only the resolved route.
+Run `uv run --script "<skill-dir>/scripts/resolve_config.py" [profile]`. Omit the profile unless requested. The example supplies defaults. A local file replaces it. Stop on failure. Use only the resolved route.
 
 - `target` — T3 `delegate_task`, role `review`, exact `target`. Request a read-only consultation and wait for its verdict.
 - `call_skill` — Read and run that wrapper with configured `--model`, `--timeout-ms` and Claude `--effort` or Codex `--reasoning-effort` (Cursor embeds effort).
