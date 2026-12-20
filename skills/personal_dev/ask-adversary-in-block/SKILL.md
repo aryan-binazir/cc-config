@@ -4,7 +4,10 @@ description: "Replace routine clarification with one configured adversarial cons
 disable-model-invocation: true
 ---
 
-Run `uv run --script "<skill-dir>/scripts/resolve_config.py"`. Stop on failure. Read and use only the resolved `call_skill` wrapper with configured `--model`, `--timeout-ms` and Claude `--effort` or Codex `--reasoning-effort` (Cursor embeds effort).
+Run `uv run --script "<skill-dir>/scripts/resolve_config.py"`. Stop on failure. Use only the resolved route.
+
+- `target` — T3 `delegate_task`, role `review`, exact `target`. Request a read-only consultation and wait for its verdict.
+- `call_skill` — Read and run that wrapper with configured `--model`, `--timeout-ms` and Claude `--effort` or Codex `--reasoning-effort` (Cursor embeds effort).
 
 Send one self-contained prompt with task, evidence, constraints and all questions, uncertainties, assumptions, edge cases and objections. Demand answers, missed questions, challenges and candid recommendations. On call failure ask the user the same block.
 

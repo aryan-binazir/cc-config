@@ -13,9 +13,8 @@ from typing import Any
 
 import yaml
 
-RUNNERS = {"claude", "codex", "cursor-agent"}
 CALL_SKILLS = {"claude": "call-claude", "codex": "call-codex", "cursor-agent": "call-cursor"}
-ALLOWED_KEYS = {"runner", "model", "effort", "reasoning_effort", "timeout_ms"}
+RUNNERS = {*CALL_SKILLS, "antigravity"}
 
 
 def load(path: Path) -> dict[str, Any]:
@@ -30,15 +29,21 @@ def load(path: Path) -> dict[str, Any]:
 
 
 def validate(config: dict[str, Any]) -> dict[str, Any]:
-    unknown = sorted(set(config) - ALLOWED_KEYS)
+    runner = config.get("runner")
+    allowed = {"thought_level"} if runner == "antigravity" else {"effort", "reasoning_effort", "timeout_ms"}
+    unknown = sorted(set(config) - {"runner", "model"} - allowed)
     if unknown:
         raise ValueError(f"unknown config keys: {', '.join(unknown)}")
 
-    runner = config.get("runner")
     if runner not in RUNNERS:
         raise ValueError(f"runner must be one of: {', '.join(sorted(RUNNERS))}")
     if not isinstance(config.get("model"), str) or not config["model"]:
         raise ValueError("model must be a non-empty string")
+
+    if runner == "antigravity":
+        if config.get("thought_level") not in ("low", "medium", "high", "xhigh"):
+            raise ValueError("thought_level must be low, medium, high or xhigh")
+        return config
 
     if runner != "claude":
         config.pop("effort", None)
@@ -66,12 +71,16 @@ def resolve(skill_dir: Path) -> dict[str, Any]:
     config = validate(
         load(local if local.exists() else skill_dir / "ask-adversary-in-block.example.yaml")
     )
-    return {
-        "ok": True,
-        "config": config,
-        "call_skill": CALL_SKILLS[config["runner"]],
-        "local_exists": local.exists(),
-    }
+    result = {"ok": True, "config": config, "local_exists": local.exists()}
+    if config["runner"] == "antigravity":
+        result["target"] = {
+            "providerInstanceId": "antigravity",
+            "model": config["model"],
+            "options": {"thought_level": config["thought_level"]},
+        }
+    else:
+        result["call_skill"] = CALL_SKILLS[config["runner"]]
+    return result
 
 
 def main() -> int:
