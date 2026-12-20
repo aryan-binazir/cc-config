@@ -59,7 +59,7 @@ Reuse proof only for identical scope, current target tip and PR head. Explain in
 
 ## Merge and finish
 
-Test interacting changes together before merge in a disposable checkout. Record the tested SHAs and clean up. Merge one PR at a time per base. Recheck scope, permission, current base, head and Rocket's full gate immediately before merging. Require `--match-head-commit <verified-sha>` or an equivalent atomic head check. Otherwise pause that ticket.
+Test interacting changes together before merge in a disposable checkout. Record the tested SHAs and clean up. Merge one PR at a time per base. Recheck scope, permission, current base, head and Rocket's PR gate immediately before merging. If merging deploys to production, require the release gate first. Require `--match-head-commit <verified-sha>` or an equivalent atomic head check. Otherwise pause that ticket.
 
 A changed target tip, head or scope invalidates readiness and requires fresh verification and independent review. Flag stale bases immediately and have the worker rebase onto the current tip before those checks. When merging a batch into one base, refresh only the next candidate at a time.
 

@@ -15,7 +15,7 @@ Resolve the ticket, spec or task and match the PR by head repo and branch. Read 
 2. Trace the full PR diff through shared code to affected flows and invariants. Find the relevant project verification skills and checks.
    - When verified code changes, compare each affected model and harness with the implementation. Update them in this PR where needed. Explain why unchanged models still match. Never weaken a property to pass.
    - If the repo uses formal verification or the user requests it, use `maintain-formal-verification-skill` for accumulated drift and recommend `create-formal-verification-skill` for uncovered high-risk invariants.
-   - Follow the project skills to run affected checks. Run all mandatory repo checks. Repeat preparation after edits.
+   - Run mandatory repo checks and follow project skills. Where both targets exist, run `make check` plus affected models and layers per global instructions on PRs. Reserve `make check-release` for production. Repeat preparation after edits.
    - Prefer project-specific live checks. Exercise uncovered behavior directly, using `verify-sandbox` for isolated services when needed.
    - Reuse equivalent evidence for the same revision. Record evidence by tested SHA. Missing or failed required checks block readiness.
 3. Push with upstream, using `--force-with-lease` only for your own rebased branch. Write the body with `pr`. Preserve author edits.

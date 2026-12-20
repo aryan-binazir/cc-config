@@ -14,9 +14,9 @@
 
 ## Local verification
 - Queue heavy checks through `verify-gate` when it's on `PATH`. Otherwise run them directly. Skip the queue for read-only exploration, edits, `git`, `gh` and fast single-file checks.
-- Use `verify-gate --full -- <cmd>` for repo gates like `make check`, `embtest check`, `scripts/check.sh` and full test, TLA+ or Docker sweeps.
-- Use `verify-gate --focused -- <cmd>` for targeted runs of `go test`, `golangci-lint`, `tlacheck.py`, `check-tla.mjs`, `tla/check`, `vitest`, `tsc`, `cargo test`, `cargo clippy`, `docker build` and Chromium tests.
-- While iterating, run targeted tests without `-count=1` so Go can reuse cached results. Save full `-race -count=1` and `make check` runs for final verification. Prefer having the parent agent run the full gate once on the combined tree.
+- In repos with `make check-release`, run `make check` for PRs (lint, typecheck, unit tests, TLA `--drift-only` for metadata, hashes, writers and obligations without JVM/TLC). Run affected TLC models when `tla/`, a harness or covered code changes or drift is detected. Target Postgres, Chromium and Docker checks only for changed layers.
+- Before shipping to production, require `make check-release` on the release revision (all TLC models, `-race -count=1`, Postgres, Chromium, Docker builds and container smoke tests) where defined.
+- Use `verify-gate --focused -- <cmd>` for fast `make check` and targeted checks, `--full` for `make check-release` and full sweeps (including legacy `make check`). Omit `-count=1` while iterating. Prefer one parent-run gate on the combined tree.
 - Never run unbounded host-wide busy loops. Limit synthetic load to a few CPUs with `taskset` or a CPU quota, set a strict timeout and verify all child processes exit.
 
 ## Git conventions

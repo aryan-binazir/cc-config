@@ -8,7 +8,7 @@ Workers own setup, testing and fixes. Coordinate, adjudicate disputes and review
 1. Pull and build latest `main` across scope. Share one `verify-sandbox` environment with `sbx` Postgres/Redis, real host services, stand-in auth for unlimited synthetic users and proxied frontend dev server.
 2. Parallelize by complete journey on the requested model/effort. Share the brief below, reuse evidence and let workers own fixtures. Drive the real SPA with Playwright using the in-page auth SDK stub and stand-in tokens for synthetic users. Add adversarial verification for money, scores or irreversible state. Monitor ERROR/panic/5xx throughout.
 3. List cosmetic and intended behavior separately. Optionally check plans against specs via `call-codex`. Give each defect an `auto-implementer` worktree. Require `tdd`, project checks, `verify-sandbox` PR evidence before foreground `rocket-review`, validated fixes and “What users will see” PR bullets. Resume interrupted workers with existing checkout and evidence.
-4. Ask before merging reviewed PRs. Clean up owned resources and consolidate results.
+4. Ask before merging reviewed PRs. For production, require the final revision to pass `make check-release` where available. Clean up owned resources and consolidate results.
 
 ## Include verbatim in tester briefs
 
