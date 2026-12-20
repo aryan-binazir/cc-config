@@ -17,6 +17,27 @@ NAMES = (
 
 
 class SkillConfigTest(unittest.TestCase):
+    def test_adversary_antigravity_target(self) -> None:
+        spec = importlib.util.spec_from_file_location(
+            "adversary", SKILLS / "ask-adversary-in-block/scripts/resolve_config.py",
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as tmp:
+            local = Path(tmp) / "ask-adversary-in-block.local.yaml"
+            config = {"runner": "antigravity", "model": "gemini-4-neon", "thought_level": "high"}
+            local.write_text(yaml.safe_dump(config))
+            result = module.resolve(local.parent)
+            self.assertNotIn("call_skill", result)
+            self.assertEqual(result["target"], {
+                "providerInstanceId": "antigravity", "model": "gemini-4-neon",
+                "options": {"thought_level": "high"},
+            })
+            for level in (None, "invalid"):
+                local.write_text(yaml.safe_dump(config | {"thought_level": level}))
+                with self.assertRaisesRegex(ValueError, "thought_level"):
+                    module.resolve(local.parent)
+
     def test_model_effort_defaults(self) -> None:
         def check(config: dict, opus_effort: str) -> None:
             if config.get("model") == "gpt-6.2-sol":

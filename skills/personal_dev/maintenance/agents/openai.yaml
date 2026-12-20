@@ -1,0 +1,5 @@
+interface:
+  display_name: "Maintenance"
+  short_description: "Triage refactors and resolve every PR against main"
+policy:
+  allow_implicit_invocation: false
