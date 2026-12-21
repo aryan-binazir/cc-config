@@ -50,7 +50,7 @@ class SkillConfigTest(unittest.TestCase):
         def check(config: dict, opus_effort: str) -> None:
             if config.get("model") == "gpt-6.2-sol":
                 self.assertEqual(config["reasoning_effort"], "xhigh")
-            elif config.get("model") == "claude-opus-5-5":
+            elif config.get("model") == "claude-opus-5-6":
                 self.assertEqual(config["effort"], opus_effort)
             for value in config.values():
                 if isinstance(value, dict):

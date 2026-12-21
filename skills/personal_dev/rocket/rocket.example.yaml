@@ -26,7 +26,7 @@ plan_profiles:
     critic:
       name: Opus
       runner: claude
-      model: claude-opus-5-5
+      model: claude-opus-5-6
       effort: xhigh
       timeout_ms: 1500000
     review_profile: opus
@@ -49,7 +49,7 @@ review_profiles:
     reviewers:
       - name: Opus
         runner: claude
-        model: claude-opus-5-5
+        model: claude-opus-5-6
         effort: xhigh
         timeout_ms: 2100000
         max_rounds: 3
