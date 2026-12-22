@@ -2,6 +2,8 @@
 
 This repo is Ar's live agent configuration. An edit here takes effect in every agent session on the machine the moment it is saved, so treat each change as a deploy.
 
+For machine setup, agent upgrades or changes to review rules, follow `~/repos/dotfiles/docs/agent-policy.md`. Ar runs all installers that write protected settings, including hook setup.
+
 ## Live files
 
 - `global/AGENTS.md`: the global instructions for every agent and every project. Instructions about this repo belong in this file instead. Each agent reads it through one symlink:
@@ -14,7 +16,7 @@ This repo is Ar's live agent configuration. An edit here takes effect in every a
   | Antigravity (`agy`) | `~/.gemini/AGENTS.md` |
 
   Agents move these paths between releases, so when work touches instructions or links, confirm each path against that agent's current docs or installed code and update this table. One link per agent keeps the rules loading once.
-- `settings.json`: linked from `~/.claude/settings.json`. `/model` and `/config` rewrite it, so a diff there is usually the harness, and is committed only when Ar asks.
+- `settings.json`: check whether `~/.claude/settings.json` links here before treating it as live. `/model` and `/config` rewrite it, so a diff there is usually the harness, and is committed only when Ar asks.
 - `skills/personal_dev/`: Ar's own skills, linked by name into `~/.claude/skills/`, `~/.codex/skills/`, and `~/.pi/agent/skills/`. Write and edit them with the `writing-for-agents` skill.
 - `skills/sym_linked/`: gitignored links to skills from other repos, which are edited in those repos.
 - `agent-hooks/`: the guardrail hook binary; its README covers install and wiring.

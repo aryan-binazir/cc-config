@@ -6,6 +6,7 @@
 - If a decision is a one-way door, i.e. going through it would be exceptionally hard to back out of, or changes user-facing behavior/scope, stop and ask. Two-way doors present far less risk to merge, since they can easily be reverted.
 
 # Engineering
+- Only Ar may modify Pi, Antigravity, Codex or Claude settings and automatic review instructions, even indirectly. For machine setup, agent upgrades or policy changes, follow `~/repos/dotfiles/docs/agent-policy.md` and report the read-only audit results.
 - Done means verified: after changing code, run it the way it really runs (the app, the CLI, the endpoint, the hook on real input) and watch the changed behaviour work. Then run the project's typecheck/lint and relevant tests. Report what you ran and what you saw, failures included; when something can't be run, name what's still unverified.
 - Prefer the simplest solution that works. If you see a simpler approach than what I asked for, propose it.
 - When a feature would bolt onto the side of existing code, check whether deleting code or reworking the abstraction fits better. Do it when it stays inside the task; propose it when it widens the scope.
