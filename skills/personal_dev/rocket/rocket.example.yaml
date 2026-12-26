@@ -4,6 +4,7 @@
 # Each profile's critic and reviewer come from the other provider.
 
 defaults:
+  babysit: true  # Set false in rocket.local.yaml to skip PR monitoring.
   review_profile: sol
 
 plan_profiles:

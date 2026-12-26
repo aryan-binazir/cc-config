@@ -106,6 +106,8 @@ def resolve_profiles(
     plan_profiles = config.get("plan_profiles") or {}
     review_profiles = config.get("review_profiles") or {}
     errors: list[str] = []
+    if not isinstance(defaults.setdefault("babysit", True), bool):
+        errors.append("defaults.babysit must be true or false")
 
     plan = None
     if plan_name:

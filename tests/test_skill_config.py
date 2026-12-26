@@ -81,6 +81,28 @@ class SkillConfigTest(unittest.TestCase):
             result = module.resolve_profiles(directory, None, None)
         self.assertEqual(result["review_profiles"], {"sol": ["codex"], "opus": ["claude"]})
 
+    def test_rocket_babysit_preference(self) -> None:
+        spec = importlib.util.spec_from_file_location(
+            "rocket_config", SKILLS / "rocket/scripts/resolve_config.py",
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            config = yaml.safe_load((SKILLS / "rocket/rocket.example.yaml").read_text())
+            local = directory / "rocket.local.yaml"
+            config["defaults"]["babysit"] = False
+            local.write_text(yaml.safe_dump(config))
+            for profile in (None, "gpt", "claude"):
+                result = module.resolve_profiles(directory, profile, None)
+                self.assertTrue(result["ok"], result["errors"])
+                self.assertIs(result["defaults"]["babysit"], False)
+
+            local.write_text('defaults: {babysit: "false"}')
+            result = module.resolve_profiles(directory, None, None)
+            self.assertFalse(result["ok"])
+            self.assertIn("defaults.babysit", result["errors"][0])
+
     def test_auto_implementer_worker_efforts(self) -> None:
         config = yaml.safe_load((SKILLS / "auto-implementer/auto-implementer.example.yaml").read_text())
         self.assertEqual(
@@ -114,8 +136,8 @@ class SkillConfigTest(unittest.TestCase):
                     baseline = {"defaults": {"marker": "example", "extra": 1}}
                     selected = {"defaults": {"marker": "local"}}
                     resolve = lambda module=module, directory=directory: module.resolve_profiles(directory, None, None)["defaults"]
-                    expected = selected["defaults"]
-                    fallback = baseline["defaults"]
+                    expected = selected["defaults"] | {"babysit": True}
+                    fallback = baseline["defaults"] | {"babysit": True}
                 elif name == "ask-adversary-in-block":
                     baseline = yaml.safe_load((SKILLS / name / example.name).read_text())
                     selected = {"runner": "codex", "model": "local", "reasoning_effort": "high", "timeout_ms": 5000}

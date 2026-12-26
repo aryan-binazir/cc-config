@@ -1,6 +1,6 @@
 ---
 name: rocket
-description: "Ship a ticket or task through independent review and PR monitoring. Merge on lift-off."
+description: "Ship a ticket or task through independent review and optional PR monitoring. Merge on lift-off."
 disable-model-invocation: true
 ---
 
@@ -42,10 +42,15 @@ Capture the original UI before visual changes when feasible. For behavior change
 
 ## 5. Review
 
-Run `rocket-review` with `review_profile.name`, spec and captured evidence. It owns cleanup, rebase, verification, push and independent review. Start the `babysit-pr` wait alongside review where supported.
+Run `rocket-review` with `review_profile.name`, spec and captured evidence. It owns cleanup, rebase, verification, push and independent review.
 
-## 6. Babysit
+Use the resolved `defaults.babysit` for every revision, including resumed PRs and `lift-off`.
 
-Run `babysit-pr` with Rocket’s review gate. Keep draft until `lift-off`. Hold merge for blockers or unconfirmed changes to scope or visible behavior.
+- `true` — Run `babysit-pr` with Rocket’s review gate. Start its wait alongside review where supported.
+- `false` — Skip `babysit-pr`, PR watches and polling. After review, check current status once and hand back any pending work. With `lift-off`, merge only if the [merge gate](../babysit-pr/SKILL.md#merge-gate) already passes. Report pending queue or post-merge checks without waiting.
+
+## 6. Finish
+
+Keep draft until `lift-off`. Hold merge for blockers or unconfirmed changes to scope or visible behavior.
 
 For tickets run `context-sync`. Report blockers first, PR link, material assumptions, verdict, proof, risks and open status or merge commit.
