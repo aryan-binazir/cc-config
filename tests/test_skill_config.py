@@ -172,8 +172,8 @@ class SkillConfigTest(unittest.TestCase):
                     resolve = lambda module=module, directory=directory: module.resolve(directory)["config"]
                     expected, fallback = selected, baseline["profiles"][baseline["default"]]
                 elif name == "pr-comments":
-                    baseline = {"agent": "Example", "sweep_days": 99}
-                    selected = {"agent": "Local"}
+                    baseline = {"host": "Example", "sweep_days": 99}
+                    selected = {"host": "Local"}
                     module.SKILL_DIR = directory
                     resolve = module.load_config
                     expected = selected | {"state_dir": "_scratch/pr_reviews", "sweep_days": 7}
