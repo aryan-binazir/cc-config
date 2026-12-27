@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,8 +14,8 @@ import yaml
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills/personal_dev"
 NAMES = (
-    "call-claude", "call-codex", "call-cursor", "ask-adversary-in-block",
-    "auto-implementer", "rocket", "verify-sandbox", "pr-comments",
+    "call-claude", "call-codex", "ask-adversary-in-block",
+    "rocket", "verify-sandbox", "pr-comments",
 )
 
 
@@ -42,9 +45,39 @@ class SkillConfigTest(unittest.TestCase):
             self.assertEqual(module.resolve(directory)["target"], {
                 "providerInstanceId": "alternate", "model": "other", "options": {"fast": False},
             })
+            local.write_text("runner: cursor-agent\nmodel: old\ntimeout_ms: 5000")
+            with self.assertRaisesRegex(ValueError, "options"):
+                module.resolve(directory)
             local.write_text("runner: alternate\nmodel: other\noptions: [invalid]")
             with self.assertRaisesRegex(ValueError, "options"):
                 module.resolve(directory)
+
+    def test_headless_calls(self) -> None:
+        for runner, flags in (
+            ("claude", ["--permission-mode", "auto", "--model", "claude-opus-5-6", "--effort", "high", "-p"]),
+            ("codex", ["--sandbox", "workspace-write", "--ask-for-approval", "on-request",
+                       "-c", "approvals_reviewer=auto_review", "--model", "gpt-6.3-astra",
+                       "-c", 'model_reasoning_effort="high"', "exec"]),
+        ):
+            with self.subTest(runner=runner), tempfile.TemporaryDirectory() as tmp:
+                fake = Path(tmp) / runner
+                fake.write_text('#!/bin/sh\nprintf "%s\\0" "$@"\n')
+                fake.chmod(0o700)
+                skill = SKILLS / f"call-{runner}"
+                scripts = Path(tmp) / "scripts"
+                scripts.mkdir()
+                script = scripts / "call.py"
+                shutil.copy(skill / "scripts/call.py", script)
+                example = skill / f"{skill.name}.example.yaml"
+                shutil.copy(example, tmp)
+                output = subprocess.check_output(
+                    [sys.executable, script, "Explain the build"], env={"PATH": tmp}, text=True,
+                )
+                *args, prompt = output.rstrip("\0").split("\0")
+                self.assertEqual(args, flags)
+                self.assertIn("Explain the build", prompt)
+                self.assertIn("leave files and Git untouched", prompt)
+                self.assertIn("report back", prompt)
 
     def test_model_effort_defaults(self) -> None:
         def check(config: dict, opus_effort: str) -> None:
@@ -60,7 +93,7 @@ class SkillConfigTest(unittest.TestCase):
                         if isinstance(item, dict):
                             check(item, opus_effort)
 
-        for name in ("call-codex", "call-claude", "ask-adversary-in-block", "rocket"):
+        for name in ("ask-adversary-in-block", "rocket"):
             with self.subTest(skill=name):
                 check(
                     yaml.safe_load((SKILLS / name / f"{name}.example.yaml").read_text()),
@@ -79,6 +112,12 @@ class SkillConfigTest(unittest.TestCase):
                 (SKILLS / "rocket/rocket.example.yaml").read_text()
             )
             result = module.resolve_profiles(directory, None, None)
+            (directory / "rocket.local.yaml").write_text(
+                "review_profiles: {old: {reviewers: [{runner: cursor-agent}]}}"
+            )
+            rejected = module.resolve_profiles(directory, None, "old")
+            self.assertFalse(rejected["ok"])
+            self.assertIn("reviewers[0].runner", rejected["errors"][0])
         self.assertEqual(result["review_profiles"], {"sol": ["codex"], "opus": ["claude"]})
 
     def test_rocket_babysit_preference(self) -> None:
@@ -103,14 +142,6 @@ class SkillConfigTest(unittest.TestCase):
             self.assertFalse(result["ok"])
             self.assertIn("defaults.babysit", result["errors"][0])
 
-    def test_auto_implementer_worker_efforts(self) -> None:
-        config = yaml.safe_load((SKILLS / "auto-implementer/auto-implementer.example.yaml").read_text())
-        self.assertEqual(
-            {name: worker["reasoning_effort"] for name, worker in config["workers"].items()},
-            {"xhigh": "xhigh", "high": "high", "medium": "medium", "low": "low",
-             "frontend": "xhigh", "explore": "high"},
-        )
-
     def test_local_selection_and_missing_local_fallback(self) -> None:
         for name in NAMES:
             with self.subTest(skill=name), tempfile.TemporaryDirectory() as tmp:
@@ -126,13 +157,7 @@ class SkillConfigTest(unittest.TestCase):
                 spec.loader.exec_module(module)
                 example = directory / f"{name}.example.yaml"
                 local = directory / f"{name}.local.yaml"
-                if name == "auto-implementer":
-                    baseline = {"workers": {"audit": {"model": "example", "extra": 1}}}
-                    selected = {"workers": {"audit": {"model": "local"}}}
-                    resolve = lambda module=module, directory=directory: module.resolve(directory, "audit")["worker"]["config"]
-                    expected = selected["workers"]["audit"]
-                    fallback = baseline["workers"]["audit"]
-                elif name == "rocket":
+                if name == "rocket":
                     baseline = {"defaults": {"marker": "example", "extra": 1}}
                     selected = {"defaults": {"marker": "local"}}
                     resolve = lambda module=module, directory=directory: module.resolve_profiles(directory, None, None)["defaults"]
@@ -165,7 +190,7 @@ class SkillConfigTest(unittest.TestCase):
                     example.write_text(yaml.safe_dump(baseline))
                     with self.assertRaises(yaml.YAMLError):
                         resolve()
-                    if name not in ("auto-implementer", "rocket", "pr-comments"):
+                    if name not in ("rocket", "pr-comments"):
                         local.write_text("{}")
                         with self.assertRaises(ValueError):
                             resolve()

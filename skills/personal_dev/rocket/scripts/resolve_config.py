@@ -13,7 +13,7 @@ from typing import Any
 
 import yaml
 
-RUNNERS = {"claude", "codex", "cursor-agent"}
+RUNNERS = {"claude", "codex"}
 TRACKERS = {"jira", "linear"}
 CHECKOUTS = {"branch", "worktree"}
 DEFAULT_TIMEOUT_MS = 1_500_000
@@ -87,7 +87,9 @@ def validate_plan_profile(config: dict[str, Any], errors: list[str]) -> None:
 def validate_review_profile(config: dict[str, Any], errors: list[str]) -> None:
     reviewers = config.get("reviewers") or []
     for index, reviewer in enumerate(reviewers):
-        if isinstance(reviewer, dict) and reviewer.get("runner") in RUNNERS:
+        if not isinstance(reviewer, dict) or reviewer.get("runner") not in RUNNERS:
+            errors.append(f"reviewers[{index}].runner must be one of: {', '.join(sorted(RUNNERS))}")
+        else:
             validate_timeout(reviewer, f"reviewers[{index}]", errors)
 
 

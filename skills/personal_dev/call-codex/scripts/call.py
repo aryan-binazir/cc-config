@@ -60,7 +60,7 @@ def command(config: dict[str, Any], prompt: str) -> list[str]:
         "-c",
         f'model_reasoning_effort="{config["reasoning_effort"]}"',
         "exec",
-        prompt,
+        f"Unless Ar explicitly requests changes, leave files and Git untouched and report back.\n\n{prompt}",
     ]
 
 

@@ -1,12 +1,12 @@
 ---
 name: call-claude
-description: "Consult Claude Code headlessly on request for a second opinion, critique or independent read."
+description: Call Claude Code headlessly on request for a review, second opinion or any other task.
 ---
 
-Give `PROMPT` the full question, files, repo context and output format.
+From Herdr or any shell, give `PROMPT` the task, repo path, context, expected output and any edits Ar explicitly requested.
 
 ```bash
 uv run --script "<skill-dir>/scripts/call.py" "$PROMPT"
 ```
 
-Use the Auto-mode wrapper. Inspect with `--resolve --pretty`. Override `--model` or `--effort` per explicit request only, per call. Wait through silence until `timeout_ms`.
+Uses Auto. Inspect defaults with `--resolve --pretty`. Override only as requested per call with `--model`, `--effort` or `--timeout-ms`. Wait for exit or timeout.
