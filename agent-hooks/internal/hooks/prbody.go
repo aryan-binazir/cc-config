@@ -17,7 +17,7 @@ var prSkillDirs = map[bool][]string{
 	false: {".claude/skills", ".codex/skills", ".pi/agent/skills"},
 }
 
-var prBody = hook{name: "pr-body", phase: "pre", override: "pr-body", check: func(c *ctx, inv shell.Invocation) string {
+var prBody = hook{name: "pr-body", override: "pr-body", check: func(c *ctx, inv shell.Invocation) string {
 	pr := parseGh(inv)
 	if pr == nil || (pr.path != "pr create" && pr.path != "pr edit") {
 		return ""

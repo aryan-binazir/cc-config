@@ -1,8 +1,7 @@
-// Command agent-hooks enforces agent guardrails as PreToolUse and PostToolUse
+// Command agent-hooks enforces agent guardrails as PreToolUse
 // hooks in Claude Code, Codex, and the Antigravity CLI.
 //
 //	agent-hooks pre [--agy] [--only=<hook>]   read a hook payload on stdin
-//	agent-hooks post [--agy] [--only=<hook>]
 //	agent-hooks install | uninstall           wire into each harness's config
 package main
 
@@ -17,7 +16,7 @@ import (
 	"github.com/aryan-binazir/cc-config/agent-hooks/internal/install"
 )
 
-const usage = "usage: agent-hooks pre|post [--agy] [--only=<hook>] | install | uninstall"
+const usage = "usage: agent-hooks pre [--agy] [--only=<hook>] | install | uninstall"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
@@ -75,7 +74,7 @@ func wire(action, home string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "already up to date")
 	}
 	if action == "install" {
-		fmt.Fprintln(stdout, "Codex runs a hook only after you trust it: open Codex, run /hooks, and approve the agent-hooks PreToolUse and PostToolUse entries.")
+		fmt.Fprintln(stdout, "Codex runs a hook only after you trust it: open Codex, run /hooks, and approve the agent-hooks PreToolUse entries.")
 	}
 	return 0
 }

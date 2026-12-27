@@ -5,7 +5,7 @@ description: Independently review a branch or PR, fix findings and update its re
 
 ## Resume
 
-Resolve `../rocket` from this skill’s real directory. Run `uv run --script "<rocket-dir>/scripts/resolve_config.py"`. Use the requested profile or `defaults.review_profile`, switching to the other provider for independence. Resolve with `--review-profile <name>`. Require configured reviewers, authenticated runners and a named branch. Stop on unrelated or ambiguous work.
+Resolve `../rocket` and all links from this skill’s real directory. Run `uv run --script "<rocket-dir>/scripts/resolve_config.py"`. Use the requested profile or `defaults.review_profile`, switching to the other provider for independence. Resolve with `--review-profile <name>`. Require configured reviewers, authenticated runners and a named branch. Stop on unrelated or ambiguous work.
 
 Resolve the ticket, spec or task and match the PR by head repo and branch. Read [review details](../rocket/references/rocket-review-details.md). Reuse your own summary only for the same profile, scope and base. Skip review only with a clean checkout at the PR head, every reviewer’s `APPROVE` and passing verification on that exact SHA, and no blockers.
 

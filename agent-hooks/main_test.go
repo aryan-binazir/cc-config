@@ -17,7 +17,7 @@ import (
 func TestUnknownHooksFlagsAndArgumentsAreUsageErrors(t *testing.T) {
 	env := []string{"HOME=" + t.TempDir(), "XDG_STATE_HOME=" + t.TempDir()}
 	for _, args := range [][]string{
-		{"pre", "--only=block-agi"}, {"pre", "--only="}, {"pre", "--bogus"}, {"post", "extra"},
+		{"pre", "--only=rg-replace-flag"}, {"pre", "--only=block-agi"}, {"pre", "--only="}, {"pre", "--bogus"}, {"post", "extra"},
 		{"install", "extra"}, {"uninstall", "--force"}, {"pre", "--only=block-agy", "--only=draft-prs"},
 	} {
 		p := runBinary(t, env, payload("agy -p hi"), args...)
@@ -25,7 +25,10 @@ func TestUnknownHooksFlagsAndArgumentsAreUsageErrors(t *testing.T) {
 			t.Errorf("%v: got %+v", args, p)
 		}
 	}
-	const usage = "usage: agent-hooks pre|post [--agy] [--only=<hook>] | install | uninstall\n"
+	const usage = "usage: agent-hooks pre [--agy] [--only=<hook>] | install | uninstall\n"
+	if p := runBinary(t, env, payload("rg -r x TODO && agy"), "post"); p != (proc{}) {
+		t.Errorf("legacy post should exit silently: %+v", p)
+	}
 	agyLs := `{"toolCall":{"name":"run_command","args":{"CommandLine":"ls"}}}`
 	for _, tc := range []struct {
 		args           []string
@@ -176,7 +179,7 @@ func TestBinaryEndToEnd(t *testing.T) {
 		{"only", payload("gh pr create"), []string{"pre", "--only=block-agy"}, 0, "", ""},
 		{"agy deny", `{"toolCall":{"name":"run_command","args":{"CommandLine":"agy"}}}`, []string{"pre", "--agy"}, 0, `"decision":"deny"`, ""},
 		{"agy malformed", `garbage`, []string{"pre", "--agy"}, 0, `{"decision":"allow"}`, ""},
-		{"post advice", payload("rg -r x TODO"), []string{"post"}, 0, `"additionalContext":"[agent-hooks: rg-replace-flag]`, ""},
+		{"rg replace", payload("rg -r x TODO"), []string{"pre"}, 0, "", ""},
 		{"malformed", `{`, []string{"pre"}, 0, "", ""},
 		{"empty", ``, []string{"post"}, 0, "", ""},
 	}

@@ -11,7 +11,7 @@ import (
 
 const production = "production"
 
-var noProduction = hook{name: "no-production", phase: "pre", override: "production", check: func(c *ctx, inv shell.Invocation) string {
+var noProduction = hook{name: "no-production", override: "production", check: func(c *ctx, inv shell.Invocation) string {
 	if touchesProduction(c, inv) {
 		return "Only push to production if the user, or an agent acting on the user's instruction, told you to. If so, rerun with AGENT_HOOKS_ALLOW=production. When delegating, pass the user's instruction along."
 	}

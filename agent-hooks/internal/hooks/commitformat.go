@@ -13,7 +13,7 @@ import (
 var commitSubject = regexp.MustCompile(`^(feat|fix|chore|refactor|test|docs|build|ci|revert)\((no-ticket|[A-Z][A-Z0-9]+)\): \S`)
 var commitType = regexp.MustCompile(`^(feat|fix|chore|refactor|test|docs|build|ci|revert)\(`)
 
-var commitFormat = hook{name: "commit-format", phase: "pre", override: "commit-format", check: func(c *ctx, inv shell.Invocation) string {
+var commitFormat = hook{name: "commit-format", override: "commit-format", check: func(c *ctx, inv shell.Invocation) string {
 	if pr := parseGh(inv); pr != nil {
 		return prTitleProblem(c, inv, pr)
 	}
