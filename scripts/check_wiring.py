@@ -9,7 +9,10 @@ import sys
 
 sys.dont_write_bytecode = True
 
-import yaml
+try:
+    import yaml
+except ImportError:
+    sys.exit("Ar only: provide PyYAML for python3, then rerun the wiring check")
 
 HOME = Path.home()
 REPO = HOME / "repos/cc-config"
@@ -34,8 +37,9 @@ def linked(path, target):
 
 def registered(groups, matcher, args):
     for group in groups:
-        tools = group.get("matcher", "").split("|")
-        if not all(tool in tools for tool in matcher.split("|")):
+        pattern = group.get("matcher", "")
+        tools = pattern.split("|")
+        if pattern not in ("", "*") and not all(tool in tools for tool in matcher.split("|")):
             continue
         for hook in group.get("hooks", []):
             if hook.get("type") == "command" and shlex.split(hook["command"]) == [str(BINARY), *args]:
@@ -53,7 +57,7 @@ def check_hooks(path, gaps, pi):
             if not extension.is_file():
                 pi.append(f"Restore {extension}")
             if not isinstance(entries, list) or not any(
-                isinstance(item, str) and Path(item).expanduser().resolve() == extension.resolve()
+                isinstance(item, str) and (path.parent / Path(item).expanduser()).resolve() == extension.resolve()
                 for item in entries
             ):
                 pi.append(f"Add {extension} separately to extensions in {path}")
@@ -62,7 +66,11 @@ def check_hooks(path, gaps, pi):
             if not registered(groups, "run_command|manage_task", ["pre", "--agy"]):
                 gaps.append(f"{path} missing PreToolUse pre --agy")
         else:
-            for event, arg in (("PreToolUse", "pre"), ("PostToolUse", "post")):
+            events = [("PreToolUse", "pre")]
+            installer = REPO / "agent-hooks/internal/install/install.go"
+            if not installer.exists() or 'command("post")' in installer.read_text():
+                events.append(("PostToolUse", "post"))
+            for event, arg in events:
                 if not registered(config.get("hooks", {}).get(event, []), "Bash", [arg]):
                     gaps.append(f"{path} missing {event} {arg}")
     except (OSError, ValueError, TypeError, KeyError, AttributeError, RuntimeError):
@@ -80,6 +88,8 @@ SCRIPTS = {
 
 def validate(skill, path):
     config = yaml.safe_load(path.read_text())
+    if config is None:
+        config = {}
     if not isinstance(config, dict):
         raise ValueError
     name = skill.name
@@ -93,8 +103,8 @@ def validate(skill, path):
         if not (config.get("plan_profiles") or config.get("review_profiles")):
             raise ValueError
         selections = [(None, None)]
-        selections.extend((plan, None) for plan in config.get("plan_profiles", {}))
-        selections.extend((None, review) for review in config.get("review_profiles", {}))
+        selections.extend((plan, None) for plan in (config.get("plan_profiles") or {}))
+        selections.extend((None, review) for review in (config.get("review_profiles") or {}))
         for plan, review in selections:
             if not resolver["resolve_profiles"](skill, plan, review)["ok"]:
                 raise ValueError
@@ -133,6 +143,10 @@ def main():
         if app != ".gemini" or (root / "config").is_dir():
             folder = root / ("config/skills" if app == ".gemini" else "skills")
             links.extend(str(folder / s.name) for s in skills if not linked(folder / s.name, s))
+            for link in folder.glob("*"):
+                if link.is_symlink() and link.readlink().is_relative_to(REPO / "skills"):
+                    if not (link / "SKILL.md").is_file() and str(link) not in links:
+                        links.append(str(link))
         if settings:
             check_hooks(root / settings, hooks, pi)
     if not BINARY.is_file() or not os.access(BINARY, os.X_OK):

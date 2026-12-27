@@ -91,6 +91,8 @@ class WiringTest(unittest.TestCase):
                     (folder / name).symlink_to(skill)
         self.check(0)
         local = self.rocket.parent / "pr-comments/pr-comments.local.yaml"
+        local.write_text("# use defaults")
+        self.check(0)
         local.write_text("provider: private-value")
         output = self.check(1)
         self.assertIn(str(local), output)
@@ -118,3 +120,25 @@ class WiringTest(unittest.TestCase):
         self.assertIn(str(self.extension), output)
         self.assertIn("extensions", output)
         self.assertNotIn("private-value", output)
+
+    def test_retired_skill_and_independent_link(self):
+        folder = self.home / ".claude/skills"
+        (folder / "unrelated").symlink_to(self.home / "outside")
+        self.check(0)
+        (folder / "retired").symlink_to(self.rocket.parent / "retired")
+        self.assertIn("retired", self.check(1))
+
+    def test_null_profile_map(self):
+        self.local.write_text("plan_profiles:\nreview_profiles: {only: {reviewers: []}}")
+        self.check(0)
+
+    def test_pre_only_installer_and_shared_matcher(self):
+        installer = self.repo / "agent-hooks/internal/install/install.go"
+        installer.parent.mkdir(parents=True)
+        installer.write_text('upsert(hooks, "PreToolUse", command("pre"))')
+        self.binary.touch()
+        config = json.loads(self.codex.read_text())
+        del config["hooks"]["PostToolUse"]
+        config["hooks"]["PreToolUse"][0]["matcher"] = "*"
+        self.codex.write_text(json.dumps(config))
+        self.check(0)
