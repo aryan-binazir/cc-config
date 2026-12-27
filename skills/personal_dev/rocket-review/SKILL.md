@@ -13,7 +13,7 @@ Resolve the ticket, spec or task and match the PR by head repo and branch. Read 
 
 1. Fetch the PR base (default `origin/main`). Run `comment-reaper` against it. Commit scoped changes per repo rules and rebase onto the latest base.
 2. Trace the full PR diff through shared code to affected flows and invariants. Find the relevant project verification skills and checks.
-   - Follow global `AGENTS.md` → Local verification for PR and release gates, including TLA+ drift. Follow project skills and run mandatory repo checks and affected integration checks. Repeat preparation after edits.
+   - Follow global `AGENTS.md` → Local verification for check timing. Follow project skills and run mandatory repo checks. Where both Make targets exist, include affected integration checks. Repeat preparation after edits.
    - For formal methods the repo uses or the user requests, apply both steps unless Local verification defers them:
      - Compare affected models and harnesses with changed code. Update them in this PR or explain why they still match. Never weaken a property to pass.
      - Use `maintain-formal-verification-skill` for accumulated drift and recommend `create-formal-verification-skill` for uncovered high-risk invariants.
