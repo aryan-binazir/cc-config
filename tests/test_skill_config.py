@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import shutil
 import subprocess
@@ -103,7 +104,47 @@ class SkillConfigTest(unittest.TestCase):
                     "xhigh" if name == "rocket" else "high",
                 )
 
-    def test_rocket_lists_review_profiles_by_runner(self) -> None:
+    def test_rocket_local_plan_and_review(self) -> None:
+        skill = SKILLS / "rocket"
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            (directory / "rocket.example.yaml").write_text((skill / "rocket.example.yaml").read_text())
+            local = directory / "rocket.local.yaml"
+            local.write_text("""
+defaults: {plan_profile: gpt, babysit: false, review_profile: sol}
+plan_profiles:
+  gpt:
+    checkout: worktree
+    tracker: linear
+    implementation:
+      target: {providerInstanceId: codex, model: gpt-6.3-astra, options: {reasoningEffort: medium}}
+    review_profile: sol
+review_profiles:
+  sol:
+    slash_command: /code-review-ar single
+    reviewers:
+      - {name: Sol, runner: codex, model: gpt-6.2-sol, reasoning_effort: xhigh, max_rounds: 2}
+""")
+            config = yaml.safe_load(local.read_text())
+            expected = config["review_profiles"]["sol"]
+            expected["reviewers"][0]["timeout_ms"] = 1_500_000
+            for args in ([], ["gpt"]):
+                with self.subTest(args=args):
+                    run = subprocess.run(
+                        [sys.executable, skill / "scripts/resolve_config.py", "--rocket-dir", tmp, *args],
+                        capture_output=True, text=True,
+                    )
+                    self.assertEqual(run.returncode, 0, run.stdout or run.stderr)
+                    result = json.loads(run.stdout)
+                    self.assertTrue(result["ok"])
+                    self.assertIs(result["defaults"]["babysit"], False)
+                    self.assertEqual(result["plan_profile"]["config"], config["plan_profiles"]["gpt"])
+                    self.assertEqual(result["plan_profile"]["name"], "gpt")
+                    self.assertEqual(result["review_profiles"], {"sol": ["codex"]})
+                    self.assertEqual(result["review_profile"]["name"], "sol")
+                    self.assertEqual(result["review_profile"]["config"], expected)
+
+    def test_rocket_shipped_profiles(self) -> None:
         spec = importlib.util.spec_from_file_location(
             "rocket_config", SKILLS / "rocket/scripts/resolve_config.py",
         )
@@ -114,14 +155,33 @@ class SkillConfigTest(unittest.TestCase):
             (directory / "rocket.example.yaml").write_text(
                 (SKILLS / "rocket/rocket.example.yaml").read_text()
             )
+            for profile, plan, review in ((None, "claude", "sol"), ("gpt", "gpt", "opus")):
+                with self.subTest(profile=profile):
+                    result = module.resolve_profiles(directory, profile, None)
+                    self.assertTrue(result["ok"], result["errors"])
+                    self.assertEqual(result["plan_profile"]["name"], plan)
+                    self.assertEqual(result["review_profile"]["name"], review)
+                    self.assertEqual(result["review_profiles"], {"sol": ["codex"], "opus": ["claude"]})
+
+            config = yaml.safe_load((directory / "rocket.example.yaml").read_text())
+            for plan in config["plan_profiles"].values():
+                self.assertNotIn("critic", plan)
+
+            # Older copies predate defaults.plan_profile.
+            del config["defaults"]["plan_profile"]
+            config["plan_profiles"]["claude"]["critic"] = {"runner": "obsolete"}
+            (directory / "rocket.local.yaml").write_text(yaml.safe_dump(config))
             result = module.resolve_profiles(directory, None, None)
+            self.assertTrue(result["ok"], result["errors"])
+            self.assertEqual(result["plan_profile"]["name"], "claude")
+            self.assertNotIn("critic", result["plan_profile"]["config"])
+
             (directory / "rocket.local.yaml").write_text(
                 "review_profiles: {old: {reviewers: [{runner: cursor-agent}]}}"
             )
             rejected = module.resolve_profiles(directory, None, "old")
             self.assertFalse(rejected["ok"])
             self.assertIn("reviewers[0].runner", rejected["errors"][0])
-        self.assertEqual(result["review_profiles"], {"sol": ["codex"], "opus": ["claude"]})
 
     def test_rocket_babysit_preference(self) -> None:
         spec = importlib.util.spec_from_file_location(
