@@ -1,6 +1,7 @@
 ---
 name: prove-it
 description: "Test shipped behavior on a throwaway full stack. Fix and merge confirmed defects through reviewed PRs."
+disable-model-invocation: true
 ---
 
 Workers own setup, testing and fixes. Coordinate, adjudicate disputes and review diffs.
