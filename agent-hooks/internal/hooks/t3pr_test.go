@@ -94,3 +94,21 @@ func TestT3PushTarget(t *testing.T) {
 	r.git("update-ref", "-d", "refs/remotes/origin/topic")
 	check(true)
 }
+
+func TestT3SingleBranchClone(t *testing.T) {
+	r := newRepo(t)
+	dir := filepath.Join(r.root, "single")
+	r.git("clone", "--single-branch", filepath.Join(r.root, "remote.git"), dir)
+	gitIn(t, dir, "switch", "-c", "topic")
+	gitIn(t, dir, "push", "-u", "origin", "topic")
+	request := map[string]any{"tool_name": "mcp__t3-code__pull_request_create", "tool_input": map[string]any{}, "cwd": dir}
+	res := run(t, "t3-pr-push", request)
+	if !blocked(t, res, "t3-pr-push") || !strings.Contains(res.Stderr, "git remote set-branches --add") || !strings.Contains(res.Stderr, "git fetch") {
+		t.Fatalf("missing tracking recovery: %+v", res)
+	}
+	gitIn(t, dir, "remote", "set-branches", "--add", "origin", "topic")
+	gitIn(t, dir, "fetch", "origin")
+	if got := run(t, "t3-pr-push", request); got.Exit != 0 {
+		t.Fatalf("blocked after fetch: %+v", got)
+	}
+}

@@ -42,6 +42,15 @@ name. Verify the remote SHA matches the intended commit, then retry
 `pull_request_create`. Check a divergent branch or a different push remote
 before proceeding. The hook never pushes or changes Git settings.
 
+In a single-branch clone, a successful push can leave no tracking ref.
+Confirm publication with `git ls-remote`. If the fetch refspec excludes
+the branch and you may update the clone, run
+`git remote set-branches --add <remote> <head>` and `git fetch <remote>`.
+Verify the tracking SHA before retrying. Pass an explicit `head` when
+the thread and the hook’s working directory use different worktrees.
+
+The guard covers T3’s local MCP tools. Separate connectors such as
+`t3-connect` and `claude_ai_T3` may target other checkouts and are excluded.
 The check uses local tracking refs, which can be stale. It reads the requested
 `head` in the checkout’s repository, including branches in sibling worktrees,
 or the current branch when omitted. An equal or ahead remote passes.
