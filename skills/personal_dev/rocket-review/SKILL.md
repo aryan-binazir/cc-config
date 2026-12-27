@@ -13,9 +13,10 @@ Resolve the ticket, spec or task and match the PR by head repo and branch. Read 
 
 1. Fetch the PR base (default `origin/main`). Run `comment-reaper` against it. Commit scoped changes per repo rules and rebase onto the latest base.
 2. Trace the full PR diff through shared code to affected flows and invariants. Find the relevant project verification skills and checks.
-   - For TLA+, apply these formal verification steps only during production releases. When verified code changes, compare each affected model and harness with the implementation. Update them in this PR where needed. Explain why unchanged models still match. Never weaken a property to pass.
-   - If the repo uses formal verification or the user requests it, use `maintain-formal-verification-skill` for accumulated drift and recommend `create-formal-verification-skill` for uncovered high-risk invariants.
-   - Run mandatory repo checks and follow project skills. Where both targets exist, run `make check` plus affected integration checks on PRs. Reserve `make check-release` and all TLA+ checks for production. Repeat preparation after edits.
+   - Follow global `AGENTS.md` → Local verification for check timing. Follow project skills and run mandatory repo checks. Where both Make targets exist, include affected integration checks. Repeat preparation after edits.
+   - For formal methods the repo uses or the user requests, apply both steps unless Local verification defers them:
+     - Compare affected models and harnesses with changed code. Update them in this PR or explain why they still match. Never weaken a property to pass.
+     - Use `maintain-formal-verification-skill` for accumulated drift and recommend `create-formal-verification-skill` for uncovered high-risk invariants.
    - Prefer project-specific live checks. Exercise uncovered behavior directly, using `verify-sandbox` for isolated services when needed.
    - Reuse equivalent evidence for the same revision. Record evidence by tested SHA. Missing or failed required checks block readiness.
 3. Push with upstream, using `--force-with-lease` only for your own rebased branch. Write the body with `pr`. Preserve author edits.
