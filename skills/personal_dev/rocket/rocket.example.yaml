@@ -5,7 +5,7 @@
 
 defaults:
   babysit: true  # Set false in rocket.local.yaml to skip PR monitoring.
-  review_profile: sol
+  review_profile: opus
 
 plan_profiles:
   claude:
