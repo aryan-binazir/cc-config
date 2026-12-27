@@ -7,8 +7,8 @@ Workers own setup, testing and fixes. Coordinate, adjudicate disputes and review
 
 1. Pull and build latest `main` across scope. Share one `verify-sandbox` environment with `sbx` Postgres/Redis, real host services, stand-in auth for unlimited synthetic users and proxied frontend dev server.
 2. Parallelize by complete journey on the requested model/effort. Share the brief below, reuse evidence and let workers own fixtures. Drive the real SPA with Playwright using the in-page auth SDK stub and stand-in tokens for synthetic users. Add adversarial verification for money, scores or irreversible state. Monitor ERROR/panic/5xx throughout.
-3. List cosmetic and intended behavior separately. Optionally check plans against specs via `call-codex`. Delegate each confirmed defect to a native agent in its own isolated worktree. Require `tdd`, project checks, `verify-sandbox` PR evidence before foreground `rocket-review`, validated fixes and “What users will see” PR bullets. Resume interrupted workers with existing checkout and evidence.
-4. Ask before merging reviewed PRs. For production, require the final revision to pass `make check-release` where available. Clean up owned resources and consolidate results.
+3. Report suspected defects, cosmetic issues and intended behavior separately. For each confirmed defect, give a native worker the repro and its own isolated worktree. Optionally check plans against specs via `call-codex`. Have each worker run `$rocket lift-off` with `tdd` and project checks. Before review, replay the repro on the fixed build and include `verify-sandbox` evidence and “What users will see” bullets in the PR. Resume interrupted workers with their checkout and evidence.
+4. Let Rocket handle review, readiness and merge under its gate and babysit setting. For production, require the final revision to pass `make check-release` where available. Clean up owned resources and consolidate results.
 
 ## Include verbatim in tester briefs
 
@@ -22,7 +22,7 @@ Workers own setup, testing and fixes. Coordinate, adjudicate disputes and review
 
 ```
 CLAIM <name>: VERIFIED | FAILED | NOT VERIFIED — evidence
-PR #n: what users will see
+PR #n: what users will see · merge status, pending checks and blockers
 OPEN: P<n> CONFIRMED|SUSPECTED file:line — one line each
 OWNED RESOURCES: cleaned up · UNRELATED WORK: preserved
 ```
