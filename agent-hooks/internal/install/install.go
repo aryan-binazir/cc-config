@@ -68,7 +68,7 @@ func Install(p Paths, bin string, now time.Time) ([]string, error) {
 			}
 			before := encode(root)
 			spec := newObject()
-			spec.set("PreToolUse", []any{group("run_command|manage_task|call_mcp_tool|mcp_t3[-_]code_pull_request_create", command("pre --agy"))})
+			spec.set("PreToolUse", []any{group("run_command|manage_task|call_mcp_tool|mcp_t3[-_]code_(pull_request_create|tool_call)", command("pre --agy"))})
 			root.set(agyHookName, spec)
 			return encode(root) != before, nil
 		}},

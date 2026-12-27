@@ -49,7 +49,10 @@ the branch and you may update the clone, run
 Verify the tracking SHA before retrying. Pass an explicit `head` when
 the thread and the hook’s working directory use different worktrees.
 
-The guard covers T3’s local MCP tools. Separate connectors such as
+The guard covers T3’s local MCP tools. In agy it also checks deferred
+`tool_call` requests for `pull_request_create`, including those sent through
+`call_mcp_tool`. T3 treats omitted `arguments` as an empty object, so the
+guard checks the current branch in that case. Separate connectors such as
 `t3-connect` and `claude_ai_T3` may target other checkouts and are excluded.
 The check uses local tracking refs, which can be stale. It reads the requested
 `head` in the checkout’s repository, including branches in sibling worktrees,
@@ -113,7 +116,8 @@ and writes a `.bak-<timestamp>` copy before any change. It also points any old
   you trust it, and the trust is tied to the entry: after the first install, or
   after an install that changes the entry, open Codex, run `/hooks`, and approve both entries.
 - **agy** (`~/.gemini/config/hooks.json`): a hook named `agent-hooks` with a
-  `PreToolUse` entry matching `run_command`, `manage_task`, direct T3 PR creation and `call_mcp_tool`. agy's `PostToolUse` can't add
+  `PreToolUse` entry matching `run_command`, `manage_task`, direct T3 PR creation,
+  T3 `tool_call` and `call_mcp_tool`. agy's `PostToolUse` can't add
   context, so it gets no post hook.
 
 ## Protocols

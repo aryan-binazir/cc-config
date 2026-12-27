@@ -69,18 +69,38 @@ func decode(data []byte) call {
 	return c
 }
 
+func deferredPR(args map[string]json.RawMessage) map[string]json.RawMessage {
+	var name string
+	if json.Unmarshal(args["name"], &name) != nil || strings.TrimSpace(name) != "pull_request_create" {
+		return nil
+	}
+	// T3 defaults omitted arguments to {}, so the current branch applies.
+	if args["arguments"] == nil {
+		return map[string]json.RawMessage{}
+	}
+	var pr map[string]json.RawMessage
+	if json.Unmarshal(args["arguments"], &pr) != nil {
+		return nil
+	}
+	return pr
+}
+
 func decodeAgy(tool string, args map[string]json.RawMessage, cwd string) call {
 	c := call{agy: true}
+	if tool == "call_mcp_tool" {
+		var server, name string
+		var input map[string]json.RawMessage
+		if json.Unmarshal(args["ServerName"], &server) != nil || (server != "t3-code" && server != "t3_code") ||
+			json.Unmarshal(args["ToolName"], &name) != nil || json.Unmarshal(args["Arguments"], &input) != nil {
+			return c
+		}
+		tool, args = "mcp_"+server+"_"+name, input
+	}
 	switch tool {
 	case "mcp_t3-code_pull_request_create", "mcp_t3_code_pull_request_create":
 		c.cwd, c.t3PR = cwd, args
-	case "call_mcp_tool":
-		var server, name string
-		if json.Unmarshal(args["ServerName"], &server) == nil && (server == "t3-code" || server == "t3_code") &&
-			json.Unmarshal(args["ToolName"], &name) == nil && name == "pull_request_create" {
-			c.cwd = cwd
-			_ = json.Unmarshal(args["Arguments"], &c.t3PR)
-		}
+	case "mcp_t3-code_tool_call", "mcp_t3_code_tool_call":
+		c.cwd, c.t3PR = cwd, deferredPR(args)
 	case "run_command":
 		c.add(args["CommandLine"], false)
 		var cwd string
