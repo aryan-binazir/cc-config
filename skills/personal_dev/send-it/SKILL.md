@@ -7,7 +7,7 @@ One lead per approved feature in the planning host (Herdr when `HERDR_ENV=1`, ot
 
 1. Resolve projects. Reuse matching launches.
 2. Check the host's capabilities. Default lead and implementer to Codex `gpt-6.3-astra` (medium, standard speed, `serviceTier: "default"`), independent reviewer to `claudeAgent` `claude-opus-5-6` (xhigh). An unqualified model applies to lead and implementer. Honor role-specific overrides. Stop and report unavailable selections.
-3. Start the brief with `/rocket gpt lift-off` (Codex CLI: `$rocket gpt lift-off`). Include scope, example, exclusions, code pointers, acceptance scenarios, resolved roles and the contract below.
+3. Resolve the installed Rocket `SKILL.md` on the lead host through symlinks. Stop unless readable. Start the brief with `/rocket gpt lift-off` (Codex CLI: `$rocket gpt lift-off`), then “Read and follow <resolved absolute path>”. Include scope, example, exclusions, code pointers, acceptance scenarios, resolved roles and the contract below.
 4. Launch the selected lead with isolated `amb/<slug>` worktrees from `origin/main` for all affected repos. Tell Rocket to verify and reuse them.
    - T3: Call `t3_thread_launch` with a stable request ID per feature and `startFromOrigin: true`.
    - Herdr: Follow the `herdr` skill. Fetch each base and run `herdr worktree create --cwd <repo> --branch amb/<slug> --base origin/main --no-focus`. Use `herdr agent start` in the primary worktree's root pane, then `herdr agent prompt` with the brief and all checkout paths.
