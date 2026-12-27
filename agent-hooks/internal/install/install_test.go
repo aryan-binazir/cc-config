@@ -202,11 +202,20 @@ func TestInstallWiresEachHarness(t *testing.T) {
 	}
 	agy := decode(t, read(t, p.Agy))
 	want := map[string]any{"agent-hooks": map[string]any{"PreToolUse": []any{map[string]any{
-		"matcher": "run_command|manage_task|call_mcp_tool|mcp_t3[-_]code_pull_request_create",
+		"matcher": "run_command|manage_task|call_mcp_tool|mcp_t3[-_]code_(pull_request_create|tool_call)",
 		"hooks":   []any{map[string]any{"type": "command", "command": "'" + bin + "' pre --agy", "timeout": float64(10)}},
 	}}}}
 	if !reflect.DeepEqual(agy, want) {
-		t.Errorf("agy: %v", agy)
+		t.Fatalf("agy: %v", agy)
+	}
+	pre := agy["agent-hooks"].(map[string]any)["PreToolUse"].([]any)[0].(map[string]any)
+	for tool, wantMatch := range map[string]bool{
+		"mcp_t3-code_tool_call": true, "mcp_t3_code_tool_call": true,
+		"mcp_other_tool_call": false, "mcp_t3-code_tool_search": false,
+	} {
+		if matches(pre, tool) != wantMatch {
+			t.Errorf("agy matcher for %s: want %v", tool, wantMatch)
+		}
 	}
 	got := read(t, p.Claude)
 	for _, s := range []string{`"statusLine"`, `"echo <ok> && true"`, `herdr-agent-state.sh`, `"alwaysThinkingEnabled": true`} {

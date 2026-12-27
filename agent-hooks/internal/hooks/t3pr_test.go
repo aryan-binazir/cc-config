@@ -54,6 +54,13 @@ func TestT3OnlyLocalPublicPR(t *testing.T) {
 		block bool
 	}{
 		{"mcp_t3-code_pull_request_create", map[string]any{}, true},
+		{"call_mcp_tool", map[string]any{"ServerName": "t3-code", "ToolName": "tool_call", "Arguments": map[string]any{"name": "pull_request_create"}}, true},
+		{"call_mcp_tool", map[string]any{"ServerName": "other", "ToolName": "tool_call", "Arguments": map[string]any{"name": "pull_request_create"}}, false},
+		{"mcp_t3_code_tool_call", map[string]any{"name": " pull_request_create "}, true},
+		{"mcp_t3_code_tool_call", map[string]any{"name": "pull_request_create", "arguments": nil}, false},
+		{"mcp_t3-code_tool_call", map[string]any{"name": "pull_request_read", "arguments": map[string]any{}}, false},
+		{"mcp_other_tool_call", map[string]any{"name": "pull_request_create", "arguments": map[string]any{}}, false},
+		{"mcp_t3-code_tool_call", map[string]any{"name": "pull_request_create", "arguments": map[string]any{"head": "topic"}}, true},
 		{"call_mcp_tool", map[string]any{"ServerName": "t3-code", "ToolName": "pull_request_create", "Arguments": map[string]any{"head": "topic"}}, true},
 		{"call_mcp_tool", map[string]any{"ServerName": "other", "ToolName": "pull_request_create", "Arguments": map[string]any{}}, false},
 		{"call_mcp_tool", map[string]any{"ServerName": "t3-code", "ToolName": "pull_request_create", "Arguments": map[string]any{"head": "main"}}, false},
@@ -66,6 +73,36 @@ func TestT3OnlyLocalPublicPR(t *testing.T) {
 			t.Errorf("%v: %+v", req, got)
 		}
 	}
+}
+
+func TestT3DeferredPushTarget(t *testing.T) {
+	r := newRepo(t)
+	r.git("branch", "topic")
+	args := map[string]any{"head": "topic"}
+	wrapper := map[string]any{"name": "pull_request_create", "arguments": args}
+	req := agyPayload("call_mcp_tool", map[string]any{
+		"ServerName": "t3_code", "ToolName": "tool_call", "Arguments": wrapper,
+	})
+	req["cwd"] = r.dir
+	check := func(wantBlock bool) {
+		t.Helper()
+		got := runOpts(t, Options{Phase: "pre", Only: only("t3-pr-push"), Agy: true}, req)
+		if got.Exit != 0 || strings.Contains(got.Stdout, `"deny"`) != wantBlock {
+			t.Fatalf("want block=%v, got %+v", wantBlock, got)
+		}
+	}
+	check(true)
+	args["private"] = true
+	check(false)
+	delete(args, "private")
+	args["environmentId"] = "another-machine"
+	check(false)
+	delete(args, "environmentId")
+	r.git("push", "-u", "origin", "topic")
+	check(false)
+	r.git("remote", "add", "fork", filepath.Join(r.root, "remote.git"))
+	r.git("config", "branch.topic.pushRemote", "fork")
+	check(true)
 }
 
 func TestT3PushTarget(t *testing.T) {
