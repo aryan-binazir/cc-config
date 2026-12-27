@@ -70,12 +70,15 @@ class SkillConfigTest(unittest.TestCase):
                 shutil.copy(skill / "scripts/call.py", script)
                 example = skill / f"{skill.name}.example.yaml"
                 shutil.copy(example, tmp)
+                task = "/review architecture" if runner == "claude" else "Explain the build"
                 output = subprocess.check_output(
-                    [sys.executable, script, "Explain the build"], env={"PATH": tmp}, text=True,
+                    [sys.executable, script, task], env={"PATH": tmp}, text=True,
                 )
                 *args, prompt = output.rstrip("\0").split("\0")
                 self.assertEqual(args, flags)
-                self.assertIn("Explain the build", prompt)
+                self.assertIn(task, prompt)
+                if runner == "claude":
+                    self.assertTrue(prompt.startswith(task))
                 self.assertIn("leave files and Git untouched", prompt)
                 self.assertIn("report back", prompt)
 
