@@ -68,7 +68,7 @@ func Install(p Paths, bin string, now time.Time) ([]string, error) {
 			}
 			before := encode(root)
 			spec := newObject()
-			spec.set("PreToolUse", []any{group("run_command|manage_task", command("pre --agy"))})
+			spec.set("PreToolUse", []any{group("run_command|manage_task|call_mcp_tool|mcp_t3[-_]code_pull_request_create", command("pre --agy"))})
 			root.set(agyHookName, spec)
 			return encode(root) != before, nil
 		}},
@@ -267,7 +267,12 @@ func hooksOf(root *object) *object {
 func upsert(hooks *object, event, command string) {
 	v, _ := hooks.get(event)
 	groups, _ := v.([]any)
-	placed := false
+	const pr = `mcp__t3[-_]code__pull_request_create|mcp__codex_apps__t3_code_pull_request_create|t3-code[.]pull_request_create`
+	matcher := "Bash"
+	if event == "PreToolUse" {
+		matcher += "|" + pr
+	}
+	placed, sharedBash, prOnly := false, false, false
 	for _, g := range groups {
 		group, _ := g.(*object)
 		if group == nil {
@@ -282,16 +287,25 @@ func upsert(hooks *object, event, command string) {
 				mine++
 			}
 		}
+		if mine == 0 {
+			continue
+		}
+		m, _ := group.get("matcher")
 		switch {
-		case mine > 0 && mine == len(handlers):
-			group.set("matcher", "Bash")
+		case event == "PreToolUse" && m == pr:
+			prOnly = true
+		case mine == len(handlers):
+			group.set("matcher", matcher)
 			placed = true
-		case mine > 0 && coversBash(group):
-			placed = true
+		case coversBash(group):
+			sharedBash = true
 		}
 	}
-	if !placed {
-		groups = append(groups, group("Bash", command))
+	// A shared Bash matcher must not start running other handlers for T3.
+	if !placed && !sharedBash {
+		groups = append(groups, group(matcher, command))
+	} else if !placed && event == "PreToolUse" && !prOnly {
+		groups = append(groups, group(pr, command))
 	}
 	hooks.set(event, groups)
 }

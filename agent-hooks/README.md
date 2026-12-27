@@ -14,6 +14,7 @@ delete its name there and run `make install`.
 | Hook | Blocks | Override |
 | --- | --- | --- |
 | `block-agy` | Running agy / antigravity / acg in any mode: directly, through a wrapper or nested shell, as an argument to `tmux`, `ssh`, and the like, or when agy is named in text that feeds a command the hook cannot read | none |
+| `t3-pr-push` | T3 `pull_request_create` when the local head still needs publishing or its push destination differs from its upstream | none |
 | `draft-prs` | `gh pr create` without `--draft`, or with `--web` | none |
 | `pr-assignee` | `gh pr create` without `--assignee` / `-a` | none |
 | `pr-body` | `gh pr create`, or `gh pr edit --body`/`--body-file`, whose body lacks a `## ` section of the installed `pr` skill's template. The skill is looked up in `~/.claude/skills`, `~/.codex/skills`, `~/.pi/agent/skills` (agy: `~/.gemini/config/skills`); with none installed, any body passes. A body from an expansion or an unreadable file passes | `pr-body` |
@@ -32,6 +33,21 @@ earlier in the same tool call also works, as it would in the shell:
 subshell, pipeline, or `$(...)` does not carry over. Separate several names
 with commas. Each use is logged as a JSON line to
 `~/.local/state/agent-hooks/overrides.log` (or under `$XDG_STATE_HOME`).
+
+## T3 pull requests
+
+T3 can pause for push-hook approval even in Auto mode. For an authorized
+push, use Git with hooks enabled and set the upstream to the same branch
+name. Verify the remote SHA matches the intended commit, then retry
+`pull_request_create`. Check a divergent branch or a different push remote
+before proceeding. The hook never pushes or changes Git settings.
+
+The check uses local tracking refs, which can be stale. It reads the requested
+`head` in the checkout’s repository, including branches in sibling worktrees,
+or the current branch when omitted. An equal or ahead remote passes.
+Private PRs, explicit `environmentId` targets and unresolved heads pass through
+to T3. A GitHub authentication error after a push is separate. Check whether
+the branch was published before retrying.
 
 ## What the hooks read
 
@@ -83,12 +99,12 @@ and writes a `.bak-<timestamp>` copy before any change. It also points any old
 `block-agy.sh` entry under Claude Code's or Codex's `PreToolUse` or
 `PostToolUse` at agent-hooks instead.
 
-- **Claude Code** (`~/.claude/settings.json`): `PreToolUse` and `PostToolUse`, with matcher `Bash`.
+- **Claude Code** (`~/.claude/settings.json`): `PreToolUse` and `PostToolUse`, for `Bash`. The pre hook also matches T3 PR creation.
 - **Codex** (`~/.codex/hooks.json`): the same entries. Codex runs a hook only after
   you trust it, and the trust is tied to the entry: after the first install, or
   after an install that changes the entry, open Codex, run `/hooks`, and approve both entries.
 - **agy** (`~/.gemini/config/hooks.json`): a hook named `agent-hooks` with a
-  `PreToolUse` entry matching `run_command|manage_task`. agy's `PostToolUse` can't add
+  `PreToolUse` entry matching `run_command`, `manage_task`, direct T3 PR creation and `call_mcp_tool`. agy's `PostToolUse` can't add
   context, so it gets no post hook.
 
 ## Protocols
@@ -111,10 +127,10 @@ and writes a `.bak-<timestamp>` copy before any change. It also points any old
 The hooks run on every tool call, so:
 
 - Calls decided from the payload alone never start a subprocess.
-- `git` and `gh` run only for git/gh commands that need repository state. Their results are cached within the call. Lookups are skipped once a hook has blocked, and, for the rest of one hook's check of one command, once a lookup has had no answer; a "Could not check" block names that first lookup.
+- `git` and `gh` run only for checks that need repository state. Their results are cached within the call. Lookups are skipped once a hook has blocked, and, for the rest of one hook's check of one command, once a lookup has had no answer; a "Could not check" block names that first lookup.
 - A git subcommand that git itself ships (`status`, `log`, `diff`, …) never needs an alias lookup. Any other costs one `git config` call per alias level it follows, except a level the command sets with `-c`.
 
-`make check` prints the first two rows. Measured end to end on the built binary, process start included, with all eleven hooks on:
+`make check` prints the first two rows. Measured end to end on the built binary, process start included, with the original eleven hooks on:
 
 | Calls | p50 | p99 |
 | --- | --- | --- |

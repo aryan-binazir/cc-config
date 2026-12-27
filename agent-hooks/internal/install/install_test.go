@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -172,6 +173,10 @@ func handlers(t *testing.T, cfg map[string]any, event string) []map[string]any {
 	return out
 }
 
+func matches(group map[string]any, tool string) bool {
+	return regexp.MustCompile("^(?:" + group["matcher"].(string) + ")$").MatchString(tool)
+}
+
 func TestInstallWiresEachHarness(t *testing.T) {
 	p := setup(t, claudeOriginal, codexOriginal, "")
 	changed, err := Install(p, bin, now)
@@ -184,12 +189,12 @@ func TestInstallWiresEachHarness(t *testing.T) {
 	claude := decode(t, read(t, p.Claude))
 	for event, arg := range map[string]string{"PreToolUse": "pre", "PostToolUse": "post"} {
 		hs := handlers(t, claude, event)
-		if len(hs) != 1 || hs[0]["command"] != "'"+bin+"' "+arg || hs[0]["matcher"] != "Bash" || hs[0]["type"] != "command" {
+		if len(hs) != 1 || hs[0]["command"] != "'"+bin+"' "+arg || !matches(hs[0], "Bash") || matches(hs[0], "mcp__t3-code__pull_request_create") != (event == "PreToolUse") || hs[0]["type"] != "command" {
 			t.Errorf("claude %s: %v", event, hs)
 		}
 	}
 	codex := decode(t, read(t, p.Codex))
-	if hs := handlers(t, codex, "PreToolUse"); len(hs) != 1 || hs[0]["command"] != "'"+bin+"' pre" || hs[0]["matcher"] != "Bash" {
+	if hs := handlers(t, codex, "PreToolUse"); len(hs) != 1 || hs[0]["command"] != "'"+bin+"' pre" || !matches(hs[0], "Bash") || !matches(hs[0], "mcp__t3_code__pull_request_create") || matches(hs[0], "mcp__other__pull_request_create") {
 		t.Errorf("codex pre: %v", hs)
 	}
 	if hs := handlers(t, codex, "PostToolUse"); len(hs) != 1 || hs[0]["command"] != "'"+bin+"' post" {
@@ -197,7 +202,7 @@ func TestInstallWiresEachHarness(t *testing.T) {
 	}
 	agy := decode(t, read(t, p.Agy))
 	want := map[string]any{"agent-hooks": map[string]any{"PreToolUse": []any{map[string]any{
-		"matcher": "run_command|manage_task",
+		"matcher": "run_command|manage_task|call_mcp_tool|mcp_t3[-_]code_pull_request_create",
 		"hooks":   []any{map[string]any{"type": "command", "command": "'" + bin + "' pre --agy", "timeout": float64(10)}},
 	}}}}
 	if !reflect.DeepEqual(agy, want) {
@@ -491,7 +496,7 @@ func TestInstallKeepsOtherGroupsAndHandlers(t *testing.T) {
 		t.Fatalf("groups: %v", groups)
 	}
 	first := groups[0].(map[string]any)
-	if first["matcher"] != "Bash" || first["hooks"].([]any)[0].(map[string]any)["command"] != "'"+bin+"' pre" {
+	if !matches(first, "Bash") || !matches(first, "mcp__t3-code__pull_request_create") || first["hooks"].([]any)[0].(map[string]any)["command"] != "'"+bin+"' pre" {
 		t.Errorf("the legacy group should become ours in place: %v", first)
 	}
 	second := groups[1].(map[string]any)
@@ -552,7 +557,7 @@ func TestInstallLeavesOtherEventsAndSharedBashGroups(t *testing.T) {
 	if len(start) != 2 {
 		t.Errorf("SessionStart handlers moved: %v", start)
 	}
-	if pre := cfg["hooks"].(map[string]any)["PreToolUse"].([]any); len(pre) != 1 {
+	if pre := cfg["hooks"].(map[string]any)["PreToolUse"].([]any); len(pre) != 2 || pre[0].(map[string]any)["matcher"] != "Bash" || matches(pre[1].(map[string]any), "Bash") || !matches(pre[1].(map[string]any), "mcp__t3-code__pull_request_create") {
 		t.Errorf("appended a second Bash group: %v", pre)
 	}
 }
@@ -563,7 +568,10 @@ func TestSharedRegexMatcherCountsAsBash(t *testing.T) {
 	if _, err := Install(p, bin, now); err != nil {
 		t.Fatal(err)
 	}
-	if pre := decode(t, read(t, p.Codex))["hooks"].(map[string]any)["PreToolUse"].([]any); len(pre) != 1 {
+	if changed, err := Install(p, bin, now.Add(time.Minute)); err != nil || len(changed) != 0 {
+		t.Fatalf("repeat installation: %v, %v", changed, err)
+	}
+	if pre := decode(t, read(t, p.Codex))["hooks"].(map[string]any)["PreToolUse"].([]any); len(pre) != 2 || matches(pre[1].(map[string]any), "Bash") {
 		t.Errorf("appended a duplicate group: %v", pre)
 	}
 }

@@ -8,6 +8,7 @@ import (
 )
 
 type call struct {
+	t3PR    map[string]json.RawMessage
 	agy     bool
 	sources []source
 	cwd     string
@@ -48,9 +49,15 @@ func decode(data []byte) call {
 		return call{}
 	}
 	if p.ToolCall != nil {
-		return decodeAgy(p.ToolCall.Name, p.ToolCall.Args)
+		return decodeAgy(p.ToolCall.Name, p.ToolCall.Args, p.Cwd)
 	}
 	c := call{cwd: p.Cwd}
+	switch p.ToolName {
+	case "mcp__t3-code__pull_request_create", "mcp__t3_code__pull_request_create",
+		"mcp__codex_apps__t3_code_pull_request_create", "t3-code.pull_request_create":
+		c.t3PR = p.ToolInput
+		return c
+	}
 	if !shellTools[p.ToolName] {
 		return c
 	}
@@ -62,9 +69,18 @@ func decode(data []byte) call {
 	return c
 }
 
-func decodeAgy(tool string, args map[string]json.RawMessage) call {
+func decodeAgy(tool string, args map[string]json.RawMessage, cwd string) call {
 	c := call{agy: true}
 	switch tool {
+	case "mcp_t3-code_pull_request_create", "mcp_t3_code_pull_request_create":
+		c.cwd, c.t3PR = cwd, args
+	case "call_mcp_tool":
+		var server, name string
+		if json.Unmarshal(args["ServerName"], &server) == nil && (server == "t3-code" || server == "t3_code") &&
+			json.Unmarshal(args["ToolName"], &name) == nil && name == "pull_request_create" {
+			c.cwd = cwd
+			_ = json.Unmarshal(args["Arguments"], &c.t3PR)
+		}
 	case "run_command":
 		c.add(args["CommandLine"], false)
 		var cwd string

@@ -42,7 +42,7 @@ type hook struct {
 
 var catalog = []hook{
 	blockAgy,
-	draftPrs, prAssignee, prBody, noAdminMerge, mergeHeadMatch,
+	t3PRPush, draftPrs, prAssignee, prBody, noAdminMerge, mergeHeadMatch,
 	commitFormat, noSecretsCommit, destructiveGit, noProduction,
 	rgReplaceFlag,
 }
