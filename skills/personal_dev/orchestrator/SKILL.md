@@ -24,12 +24,17 @@ For `$orchestrator resume <slug>` or follow-ups, use the named or current queue.
 
 Before dispatch, resolve [Rocket](../rocket/SKILL.md) from this skill's real directory. Run its `scripts/resolve_config.py` for the selected profile. Require `ok: true`. Use `plan_profile.config.checkout` to set concurrency. In branch mode, allow one worker at a time per repo. Parallel workers require separate worktrees.
 
+Resolve `defaults.babysit` on every revision, resume and `lift-off`. Both modes require [Rocket's merge gate](../babysit-pr/SKILL.md#merge-gate), including any applicable bot window.
+
+- `true` — You alone monitor via [babysit-pr](../babysit-pr/SKILL.md).
+- `false` — After review, check once. Skip PR monitoring, watches and polling. Report pending work (including merge queues and post-merge checks) with `$orchestrator resume <slug>` and keep independent tickets moving.
+
 Start now. Repeat on worker results, PR events and user decisions.
 
 1. Refresh children and dependencies. Require the prerequisite change on the target branch. Surface cycles, missing children and external blockers. Revisit parked tickets when their blocker changes.
 2. Claim each pending, unblocked ticket in the checkpoint before dispatch. Fill free slots immediately. Serialize conflicting edits and per-repo checkout setup. Track active workers to avoid duplicate dispatch.
-3. Validate results as they arrive. Only the orchestrator watches PRs and merges. Use [babysit-pr](../babysit-pr/SKILL.md) for notifications, comment triage and merge checks. Delegate all edits, fixes and rebases to the owning worker. Park a ticket if a retry makes no progress. Record what would unblock it.
-4. Show each verified draft as soon as Rocket approves the current head, required checks pass, the bot window closes and findings are resolved. Include the ID, PR, head, behavior, evidence links and what needs judgment. Merge authorized tickets through the gate below. Refill slots before waiting on host notifications.
+3. Validate results as they arrive. Delegate all edits, fixes and rebases to the owning worker. Park a ticket if a retry makes no progress. Record what would unblock it.
+4. Show each verified draft as soon as Rocket approves the current head, required checks pass, any applicable bot window closes and findings are resolved. Include the ID, PR, head, behavior, evidence links and what needs judgment. Merge authorized tickets as soon as the [merge requirements](#merge-and-finish) pass. Refill free slots.
 5. Pause only when no work can advance. Show outstanding tickets, blockers and next actions. Give the exact resume command if the host can't wake you. For tracked tickets handle [context-sync](../context-sync/SKILL.md) once at landing or handoff, within posting permissions.
 
 ## Worker dispatch
@@ -45,7 +50,7 @@ Run Rocket's checkout step once per new ticket unless the host supplied a worktr
 Pass Rocket's absolute path, ticket, spec, repo, target base, profile and evidence requirements. Apply these overrides to Rocket.
 
 - One draft PR per ticket. Use the requested or default branch for `--base-branch`, review and PR base. Assign stable local IDs. For T1 use `<slug>-t1` as Rocket's unticketed task slug.
-- Follow Rocket through `rocket-review`. Skip PR monitoring and Finish. Return the checkout, branch, PR, full head SHA, evidence and blockers.
+- Follow Rocket through `rocket-review`. The orchestrator owns PR monitoring, merging and `context-sync`. Return the checkout, branch, PR, full head SHA, evidence and blockers.
 - Before any retry, confirm the previous worker stopped. In branch mode with a clean checkout, use Rocket's `scripts/ensure_branch.py --checkout-mode branch` with the recorded ticket, branch and base to switch back. Require `ok: true` and verify the checkout and active branch before edits or rebases.
 - In a dirty checkout, resume in place without checkout setup only if the branch and pending edits belong to that ticket. Otherwise preserve the edits and pause that checkout.
 - For corrections and confirmed failures, record the blocker and resume at implementation in the same checkout, even for an existing PR. Apply the fix before rerunning review on that PR.
