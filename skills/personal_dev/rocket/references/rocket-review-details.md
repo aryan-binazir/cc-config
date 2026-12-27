@@ -1,11 +1,10 @@
 # Reviewer execution
 
-Use the configured command exactly. Pass `--model` to each runner, Claude `--effort`, Codex `-c model_reasoning_effort="<reasoning_effort>"` and Cursor wrapper `--timeout-ms` as configured. Stop on misplaced effort or missing Cursor Auto-review. Resolve the real `call-cursor` directory.
+Run each reviewer directly with its configured model and effort. Stop on misplaced effort.
 
 ```bash
-claude --permission-mode auto -p "$PROMPT"
-codex --sandbox read-only --ask-for-approval on-request -c approvals_reviewer=auto_review exec "$PROMPT" < /dev/null
-bash "<call-cursor-skill-dir>/scripts/call.sh" "$PROMPT"
+claude --permission-mode auto --model "$model" --effort "$effort" -p "$PROMPT"
+codex --sandbox read-only --ask-for-approval on-request -c approvals_reviewer=auto_review --model "$model" -c "model_reasoning_effort=\"$reasoning_effort\"" exec "$PROMPT" < /dev/null
 ```
 
 ## Prompt

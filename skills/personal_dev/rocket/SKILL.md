@@ -34,7 +34,7 @@ Resolve questions from the repo. Ask about remaining material decisions in one b
 
 ## 3. Critique
 
-For architectural, cross-system, ambiguous or hard-to-reverse work, send the task, plan, repo path and rules to the configured critic via `call-claude`, `call-codex` or `call-cursor` with configured model, effort and timeout. Request read-only feedback on cuts, alternatives and risks. Run baselines concurrently. Weigh the full critique before coding.
+For architectural, cross-system, ambiguous or hard-to-reverse work, send the task, plan, repo path and rules to the configured critic via `call-claude` or `call-codex` with configured model, effort and timeout. Request read-only feedback on cuts, alternatives and risks. Run baselines concurrently. Weigh the full critique before coding.
 
 ## 4. Implement
 

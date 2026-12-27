@@ -56,7 +56,7 @@ def command(config: dict[str, Any], prompt: str) -> list[str]:
         "--effort",
         config["effort"],
         "-p",
-        prompt,
+        f"{prompt}\n\nUnless Ar explicitly requests changes, leave files and Git untouched and report back.",
     ]
 
 

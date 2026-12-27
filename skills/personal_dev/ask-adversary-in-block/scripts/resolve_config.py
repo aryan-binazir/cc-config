@@ -13,7 +13,7 @@ from typing import Any
 
 import yaml
 
-CALL_SKILLS = {"claude": "call-claude", "codex": "call-codex", "cursor-agent": "call-cursor"}
+CALL_SKILLS = {"claude": "call-claude", "codex": "call-codex"}
 
 
 def load(path: Path) -> dict[str, Any]:
@@ -54,9 +54,7 @@ def validate(config: dict[str, Any]) -> dict[str, Any]:
     if runner != "codex":
         config.pop("reasoning_effort", None)
     effort_key = "effort" if runner == "claude" else "reasoning_effort"
-    if runner != "cursor-agent" and (
-        not isinstance(config.get(effort_key), str) or not config[effort_key]
-    ):
+    if not isinstance(config.get(effort_key), str) or not config[effort_key]:
         raise ValueError(f"{effort_key} must be a non-empty string for {runner}")
 
     timeout_ms = config.get("timeout_ms")
