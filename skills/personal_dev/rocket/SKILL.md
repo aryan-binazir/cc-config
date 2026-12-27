@@ -4,13 +4,13 @@ description: "Ship a ticket or task through independent review and optional PR m
 disable-model-invocation: true
 ---
 
-`$rocket [gpt] [lift-off] <task>` defaults to `claude`. A configured tracker key/URL defines tracked work. Otherwise use request and conversation. `lift-off` anytime authorizes readying and merging through the gate.
+`$rocket [claude|gpt] [lift-off] <task>`. A configured tracker key/URL defines tracked work. Otherwise use request and conversation. `lift-off` anytime authorizes readying and merging through the gate.
 
-Run `uv run --script "<skill-dir>/scripts/resolve_config.py" <claude|gpt>`. Use only its output. Stop on failure or a missing required runner/model.
+Run `uv run --script "<skill-dir>/scripts/resolve_config.py" [claude|gpt]`. Pass only an explicit profile. Otherwise the resolver uses `defaults.plan_profile` (ships as `claude`). Use only the resolved output. Stop on failure, a missing plan or a missing required runner/model.
 
 ## Resume
 
-Resume at the first missing result. Keep existing work in its checkout, branching off default before edits. For an existing PR resume at step 5.
+Resume at the first missing result. Keep existing work in its checkout, branching off default before edits. For an existing PR resume at [Review](#4-review).
 
 ## 1. Checkout
 
@@ -32,15 +32,11 @@ Read full spec, instructions, code, tests, docs and Git state until behavior, bo
 
 Resolve questions from the repo. Ask about remaining material decisions in one batch. State reversible assumptions and choose obvious public test boundaries. Ask before changing agreed scope or behavior, making irreversible decisions or touching live data, production or other branches.
 
-## 3. Critique
+## 3. Implement
 
-For architectural, cross-system, ambiguous or hard-to-reverse work, send the task, plan, repo path and rules to the configured critic via `call-claude` or `call-codex` with configured model, effort and timeout. Request read-only feedback on cuts, alternatives and risks. Run baselines concurrently. Weigh the full critique before coding.
+Run relevant baselines. Capture the original UI before visual changes when feasible. For behavior changes and bugs, use `tdd`’s red-green loop. Alignment settles test boundaries. Prove other changes directly.
 
-## 4. Implement
-
-Capture the original UI before visual changes when feasible. For behavior changes and bugs, use `tdd`’s red-green loop. Alignment settles test boundaries. Prove other changes directly.
-
-## 5. Review
+## 4. Review
 
 Run `rocket-review` with `review_profile.name`, spec and captured evidence. It owns cleanup, rebase, verification, push and independent review.
 
@@ -49,7 +45,7 @@ Use the resolved `defaults.babysit` for every revision, including resumed PRs an
 - `true` — Run `babysit-pr` with Rocket’s review gate. Start its wait alongside review where supported.
 - `false` — Skip `babysit-pr`, PR watches and polling. After review, check current status once and hand back any pending work. With `lift-off`, merge only if the [merge gate](../babysit-pr/SKILL.md#merge-gate) already passes. Report pending queue or post-merge checks without waiting.
 
-## 6. Finish
+## 5. Finish
 
 Keep draft until `lift-off`. Hold merge for blockers or unconfirmed changes to scope or visible behavior.
 

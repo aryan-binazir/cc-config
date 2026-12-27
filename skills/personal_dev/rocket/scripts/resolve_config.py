@@ -39,49 +39,11 @@ def load_yaml_file(path: Path) -> dict[str, Any]:
     return data
 
 
-def apply_timeout_defaults(config: dict[str, Any]) -> None:
-    for profile in (config.get("plan_profiles") or {}).values():
-        if not isinstance(profile, dict):
-            continue
-        critic = profile.get("critic")
-        if isinstance(critic, dict) and critic.get("runner") in RUNNERS:
-            critic.setdefault("timeout_ms", DEFAULT_TIMEOUT_MS)
-
-    for profile in (config.get("review_profiles") or {}).values():
-        if not isinstance(profile, dict):
-            continue
-        for reviewer in profile.get("reviewers") or []:
-            if isinstance(reviewer, dict) and reviewer.get("runner") in RUNNERS:
-                reviewer.setdefault("timeout_ms", DEFAULT_TIMEOUT_MS)
-
-
-def validate_timeout(config: dict[str, Any], key: str, errors: list[str]) -> None:
-    timeout_ms = config.get("timeout_ms")
-    if (
-        not isinstance(timeout_ms, int)
-        or isinstance(timeout_ms, bool)
-        or timeout_ms <= 0
-    ):
-        errors.append(f"{key}.timeout_ms must be a positive integer")
-
-
-def validate_critic(config: dict[str, Any], errors: list[str]) -> None:
-    critic = config.get("critic")
-    if not isinstance(critic, dict):
-        errors.append("critic must be a YAML object")
-    elif critic.get("runner") not in RUNNERS:
-        errors.append(f"critic.runner must be one of: {', '.join(sorted(RUNNERS))}")
-    else:
-        validate_timeout(critic, "critic", errors)
-
-
 def validate_plan_profile(config: dict[str, Any], errors: list[str]) -> None:
     if config.get("checkout") not in CHECKOUTS:
         errors.append(f"checkout must be one of: {', '.join(sorted(CHECKOUTS))}")
     if config.get("tracker") not in TRACKERS:
         errors.append(f"tracker must be one of: {', '.join(sorted(TRACKERS))}")
-
-    validate_critic(config, errors)
 
 
 def validate_review_profile(config: dict[str, Any], errors: list[str]) -> None:
@@ -90,7 +52,9 @@ def validate_review_profile(config: dict[str, Any], errors: list[str]) -> None:
         if not isinstance(reviewer, dict) or reviewer.get("runner") not in RUNNERS:
             errors.append(f"reviewers[{index}].runner must be one of: {', '.join(sorted(RUNNERS))}")
         else:
-            validate_timeout(reviewer, f"reviewers[{index}]", errors)
+            timeout = reviewer.setdefault("timeout_ms", DEFAULT_TIMEOUT_MS)
+            if not isinstance(timeout, int) or isinstance(timeout, bool) or timeout <= 0:
+                errors.append(f"reviewers[{index}].timeout_ms must be a positive integer")
 
 
 def resolve_profiles(
@@ -101,11 +65,12 @@ def resolve_profiles(
     example = rocket_dir / "rocket.example.yaml"
     local = rocket_dir / "rocket.local.yaml"
     config = load_yaml_file(local if local.exists() else example)
-    apply_timeout_defaults(config)
     defaults = config.get("defaults") or {}
-    plan_name = plan_profile or defaults.get("plan_profile")
     review_name = review_profile or defaults.get("review_profile")
     plan_profiles = config.get("plan_profiles") or {}
+    plan_name = plan_profile or defaults.get("plan_profile")
+    if not plan_name and "claude" in plan_profiles:
+        plan_name = "claude"
     review_profiles = config.get("review_profiles") or {}
     errors: list[str] = []
     if not isinstance(defaults.setdefault("babysit", True), bool):
@@ -117,6 +82,7 @@ def resolve_profiles(
         if plan is None:
             errors.append(f"missing plan profile: {plan_name}")
         else:
+            plan.pop("critic", None)
             validate_plan_profile(plan, errors)
             review_name = review_profile or plan.get("review_profile") or review_name
 

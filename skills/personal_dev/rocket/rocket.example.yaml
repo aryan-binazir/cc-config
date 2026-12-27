@@ -1,35 +1,23 @@
 # Copy this file to rocket.local.yaml and edit the copy.
 # The gitignored local file is used instead of this example when it exists.
-# Rocket runs the `claude` plan profile unless invoked with `gpt`.
-# Each profile's critic and reviewer come from the other provider.
 
 defaults:
+  plan_profile: claude
   babysit: true  # Set false in rocket.local.yaml to skip PR monitoring.
   review_profile: opus
 
 plan_profiles:
+  # Choose a reviewer from the other provider.
   claude:
     # Git checkout mode: branch or worktree.
     checkout: worktree
     tracker: linear
-    critic:
-      name: Sol
-      runner: codex
-      model: gpt-6.2-sol
-      reasoning_effort: xhigh
-      timeout_ms: 1500000
     review_profile: sol
 
   gpt:
     # Git checkout mode: branch or worktree.
     checkout: worktree
     tracker: linear
-    critic:
-      name: Opus
-      runner: claude
-      model: claude-opus-5-6
-      effort: xhigh
-      timeout_ms: 1500000
     review_profile: opus
 
 review_profiles:

@@ -45,7 +45,7 @@ Run Rocket's checkout step once per new ticket unless the host supplied a worktr
 Pass Rocket's absolute path, ticket, spec, repo, target base, profile and evidence requirements. Apply these overrides to Rocket.
 
 - One draft PR per ticket. Use the requested or default branch for `--base-branch`, review and PR base. Assign stable local IDs. For T1 use `<slug>-t1` as Rocket's unticketed task slug.
-- Follow Rocket through `rocket-review`. Skip the step 5 wait and all of step 6. Return the checkout, branch, PR, full head SHA, evidence and blockers.
+- Follow Rocket through `rocket-review`. Skip PR monitoring and Finish. Return the checkout, branch, PR, full head SHA, evidence and blockers.
 - Before any retry, confirm the previous worker stopped. In branch mode with a clean checkout, use Rocket's `scripts/ensure_branch.py --checkout-mode branch` with the recorded ticket, branch and base to switch back. Require `ok: true` and verify the checkout and active branch before edits or rebases.
 - In a dirty checkout, resume in place without checkout setup only if the branch and pending edits belong to that ticket. Otherwise preserve the edits and pause that checkout.
 - For corrections and confirmed failures, record the blocker and resume at implementation in the same checkout, even for an existing PR. Apply the fix before rerunning review on that PR.
