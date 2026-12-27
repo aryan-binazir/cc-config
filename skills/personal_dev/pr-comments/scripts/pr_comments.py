@@ -74,7 +74,7 @@ def current_pr() -> int:
     return int(gh("pr", "view", "--json", "number", "--jq", ".number"))
 
 
-def fetch(pr_number: int | None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def fetch(pr_number: int | None, *, listing: bool = False) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     owner, name = gh("repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner").strip().split("/")
     number = pr_number or current_pr()
     raw = json.loads(gh("api", "graphql", "-f", f"query={QUERY}", "-f", f"owner={owner}", "-f", f"name={name}", "-F", f"number={number}"))
@@ -83,10 +83,12 @@ def fetch(pr_number: int | None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     pr = raw["data"]["repository"]["pullRequest"]
     pages = [pr[k] for k in ("comments", "reviews", "reviewThreads")]
     pages.extend(t["comments"] for t in pr["reviewThreads"]["nodes"])
-    if any(page["pageInfo"]["hasNextPage"] for page in pages):
+    incomplete = any(page["pageInfo"]["hasNextPage"] for page in pages)
+    if incomplete and not listing:
         raise Fail("incomplete checklist: over 100 comments, reviews, threads or thread replies",
                    "inspect all pages manually before proceeding")
     meta = {"number": pr["number"], "title": pr["title"], "url": pr["url"], "head": pr["headRefOid"], "state": pr["state"], "branch": pr["headRefName"], "repo": f"{owner}/{name}"}
+    meta["incomplete"] = incomplete
     items: list[dict[str, Any]] = []
 
     def base(c: dict[str, Any], type_: str, active: bool) -> dict[str, Any]:
@@ -140,6 +142,11 @@ def merge(state: dict[str, Any], meta: dict[str, Any], items: list[dict[str, Any
         raise Fail("checklist belongs to another PR", "use a separate state directory")
     state["pr"] = meta
     by_id = state["itemsById"]
+    if len({i["number"] for i in by_id.values()}) != len(by_id):
+        raise Fail("ambiguous checklist numbers", "inspect the saved PR state before continuing")
+    if "selectionSnapshot" not in state:
+        state["selectionSnapshot"] = {i["number"]: i["lastSeenFingerprint"] for i in by_id.values()
+                                      if i["active"] and i["status"] == "open"}
     own_replies = set(state.setdefault("replyUrls", []))
     own_replies.update((v.get("agent") or {}).get("replyUrl") for v in by_id.values())
     seen = now()
@@ -153,7 +160,7 @@ def merge(state: dict[str, Any], meta: dict[str, Any], items: list[dict[str, Any
             if item["url"] in own_replies or (not item["active"] and item["id"] not in parents):
                 continue
             if item.get("parentId"):
-                parent_num = by_id[item["parentId"]]["number"]
+                parent_num = by_id[item["parentId"]]["number"].split(".")[0]
                 subs = [int(v["number"].split(".")[1]) for v in by_id.values() if v["number"].startswith(parent_num + ".")]
                 number = f"{parent_num}.{max(subs, default=0) + 1}"
             else:
@@ -163,6 +170,8 @@ def merge(state: dict[str, Any], meta: dict[str, Any], items: list[dict[str, Any
         elif prev.get("lastSeenFingerprint") != fp or (item["active"] and not prev.get("active", True)):
             prev.update(status="open", resolution=None, resolutionNote=None)
         prev.update(item, lastSeenAt=seen, lastSeenFingerprint=fp)
+    if meta["incomplete"]:
+        return state
     for id_ in set(by_id) - {i["id"] for i in items}:  # deleted upstream
         by_id[id_]["active"] = False
     return state
@@ -175,8 +184,10 @@ def sort_key(number: str) -> tuple[int, ...]:
 def render(state: dict[str, Any]) -> str:
     pr = state["pr"]
     lines = [f'PR #{pr["number"]}: {pr["title"]} <{pr["url"]}>']
+    if pr.get("incomplete"):
+        lines.append("(incomplete checklist — first pages only, fixes blocked)")
     for item in sorted(state["itemsById"].values(), key=lambda i: sort_key(i["number"])):
-        if not item.get("active", True):
+        if not item.get("active", True) or (pr.get("incomplete") and item["id"] not in state["visibleIds"]):
             continue
         indent = "  " if "." in item["number"] else ""
         loc = f' {item["path"]}:{item["line"]}' if item.get("path") else ""
@@ -214,14 +225,18 @@ def cmd_resolve(state: dict[str, Any], args: argparse.Namespace) -> str:
 def cmd_reply(state: dict[str, Any], args: argparse.Namespace) -> str:
     item = find(state, args.number)
     reason = args.addressed or args.reason
-    fingerprint = item["lastSeenFingerprint"]
     meta, items = fetch(state["pr"]["number"])
     merge(state, meta, items)
     if (meta["state"] != "OPEN" or not item["active"] or item["status"] != "open"
-            or item["lastSeenFingerprint"] != fingerprint):
+            or item["lastSeenFingerprint"] != state["selectionSnapshot"].get(args.number)):
         raise Fail("PR or item changed or already handled", "refresh and review the checklist")
-    if args.commit and not re.fullmatch("[a-fA-F0-9]{7,40}", args.commit):
-        raise Fail("expected a commit SHA")
+    if args.commit:
+        if not re.fullmatch("[a-fA-F0-9]{7,40}", args.commit):
+            raise Fail("expected a commit SHA")
+        if not meta["head"].startswith(args.commit) and subprocess.run(
+            ["git", "merge-base", "--is-ancestor", args.commit, meta["head"]], capture_output=True
+        ).returncode:
+            raise Fail("cannot verify fix on the pushed head", "fetch the PR branch and verify the SHA")
     body = f"Addressed in `{args.commit}`." if args.commit else (reason or "").strip()
     if not body:
         raise Fail("provide a nonempty reason")
@@ -284,12 +299,8 @@ def main() -> None:
         if meta["state"] != "OPEN":
             raise Fail("PR is not open")
         state = load_state(meta["number"])
-        # A targeted refresh must never grant a retry access to unseen or edited items.
-        previous = state.setdefault("selectionSnapshot", {
-            i["number"]: i["lastSeenFingerprint"] for i in state["itemsById"].values()
-            if i["active"] and i["status"] == "open"
-        })
         merge(state, meta, items)
+        previous = state["selectionSnapshot"]
         current = {i["number"]: i for i in state["itemsById"].values()}
         selected, skipped = [], {}
         for number in dict.fromkeys(requested or sorted(current, key=sort_key)):
@@ -301,7 +312,7 @@ def main() -> None:
             elif requested and previous[number] != item["lastSeenFingerprint"]:
                 skipped[number] = "edited since checklist"
             else:
-                selected.append(item)
+                selected.append({k: v for k, v in item.items() if k != "lastSeenFingerprint"})
         if not requested:
             state.pop("selectionSnapshot")
         save_state(state)
@@ -309,9 +320,14 @@ def main() -> None:
         print(json.dumps(dict(pr=meta, selected=selected, skipped=skipped, baseline=baseline)))
         return
     if args.cmd in (None, "fetch"):
-        meta, items = fetch(args.pr)
+        meta, items = fetch(args.pr, listing=True)
         state = merge(load_state(meta["number"]), meta, items)
-        state.pop("selectionSnapshot", None)
+        if meta["incomplete"]:
+            state["visibleIds"] = [i["id"] for i in items]
+            state["selectionSnapshot"] = {}
+        else:
+            state.pop("visibleIds", None)
+            state.pop("selectionSnapshot", None)
         sweep(CFG["sweep_days"])
         out = render(state)
     else:

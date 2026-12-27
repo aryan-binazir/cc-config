@@ -42,10 +42,12 @@ else:
     sys.exit('unexpected gh call')
 """)
         fake.chmod(0o700)
+        (self.cwd / "git").write_text("#!/bin/sh\nexit 1\n")
+        (self.cwd / "git").chmod(0o700)
         self.thread = dict(id="T", isResolved=False, isOutdated=True,
                            comments=page(comment(2), comment(3)))
         self.pr = dict(number=9, title="fix 1", url="https://example/pr/9", headRefName="topic",
-                       state="OPEN", headRefOid="abc", comments=page(comment(1)),
+                       state="OPEN", headRefOid="abcde12" + "0" * 33, comments=page(comment(1)),
                        reviews=page(), reviewThreads=page(self.thread))
 
     def cli(self, *args, ok=True):
@@ -89,6 +91,7 @@ else:
         self.thread["comments"]["nodes"][1]["body"] = "New finding"
         self.assertEqual(json.loads(self.cli("fix", "2.1"))["selected"], [])
         self.assertIn("New finding", self.cli("show", "2.1"))
+        self.cli()
         self.cli("reply", "2.1", "--commit", "abcde12")
         self.thread["isResolved"] = True
         self.assertEqual(json.loads(self.cli("fix"))["selected"], [])
@@ -127,3 +130,34 @@ else:
         self.assertEqual([i["number"] for i in candidates], ["1", "2.1"])
         self.cli("reply", "2.1", "--addressed", "Covered by test A")
         self.assertIn("comments/2/replies", (self.cwd / "posts").read_text())
+
+    def test_reply_does_not_authorize_unseen_changes(self):
+        self.cli()
+        self.thread["comments"]["nodes"][0]["body"] = "Changed"
+        self.thread["comments"]["nodes"].append(comment(4))
+        self.cli("reply", "1", "--reason", "Not applicable")
+        self.cli("reply", "2", "--reason", "Stale", ok=False)
+        result = json.loads(self.cli("fix", "2,2.2"))
+        self.assertEqual(result["selected"], [])
+        self.assertEqual(set(result["skipped"]), {"2", "2.2"})
+
+    def test_deleted_thread_opener_keeps_numbers_unique(self):
+        self.cli()
+        self.thread["comments"]["nodes"] = [comment(i) for i in range(3, 7)]
+        result = json.loads(self.cli("fix"))
+        self.assertEqual([i["number"] for i in result["selected"]], ["1", "2.1", "2.2", "2.3", "2.4"])
+
+    def test_partial_list_warns_without_reopening_handled_items(self):
+        self.cli()
+        self.cli("resolve", "2", "accepted")
+        self.pr["reviewThreads"] = page()
+        self.pr["reviewThreads"]["pageInfo"]["hasNextPage"] = True
+        self.assertIn("incomplete", self.cli())
+        self.pr["reviewThreads"] = page(self.thread)
+        self.assertEqual(json.loads(self.cli("fix", "2"))["selected"], [])
+
+    def test_empty_separator_and_unpushed_sha(self):
+        self.cli()
+        self.cli("fix", "--", ok=False)
+        self.cli("reply", "1", "--commit", "deadbee", ok=False)
+        self.assertFalse((self.cwd / "posts").exists())
