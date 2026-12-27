@@ -161,3 +161,12 @@ else:
         self.cli("fix", "--", ok=False)
         self.cli("reply", "1", "--commit", "deadbee", ok=False)
         self.assertFalse((self.cwd / "posts").exists())
+
+    def test_followup_after_own_reply_becomes_opener(self):
+        self.cli()
+        self.cli("reply", "2", "--reason", "Covered upstream")
+        self.thread["comments"]["nodes"] = [comment(8), comment(5)]
+        self.assertEqual(self.cli().count("[open]"), 2)
+        items = json.loads(self.cli("fix"))["selected"]
+        self.assertEqual([i["id"] for i in items], ["1", "5"])
+        self.assertEqual(json.loads(self.cli("fix"))["baseline"], {"1": None, "5": "T"})

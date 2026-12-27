@@ -159,7 +159,7 @@ def merge(state: dict[str, Any], meta: dict[str, Any], items: list[dict[str, Any
         if prev is None:
             if item["url"] in own_replies or (not item["active"] and item["id"] not in parents):
                 continue
-            if item.get("parentId"):
+            if item.get("parentId") in by_id:
                 parent_num = by_id[item["parentId"]]["number"].split(".")[0]
                 subs = [int(v["number"].split(".")[1]) for v in by_id.values() if v["number"].startswith(parent_num + ".")]
                 number = f"{parent_num}.{max(subs, default=0) + 1}"
@@ -316,7 +316,8 @@ def main() -> None:
         if not requested:
             state.pop("selectionSnapshot")
         save_state(state)
-        baseline = {i["id"]: i.get("threadId") for i in items}
+        baseline = {i["id"]: i.get("threadId") for i in current.values()
+                    if i["active"] and i["status"] == "open"}
         print(json.dumps(dict(pr=meta, selected=selected, skipped=skipped, baseline=baseline)))
         return
     if args.cmd in (None, "fetch"):
