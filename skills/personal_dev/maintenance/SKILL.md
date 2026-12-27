@@ -1,6 +1,7 @@
 ---
 name: maintenance
 description: On explicit $maintenance requests, find refactors and merge worthwhile ones to main.
+disable-model-invocation: true
 ---
 
 Target `main` only. Exclude production, including auto-deploys. Ask Ar before scope or behavior changes and irreversible decisions.
