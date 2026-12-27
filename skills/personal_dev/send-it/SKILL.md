@@ -19,3 +19,4 @@ One lead per approved feature in the planning host (Herdr when `HERDR_ENV=1`, ot
 - Follow repo gates and TDD. For UI changes capture real before/after screenshots and short recordings on phone and desktop. Verify playback and link sanitized evidence in PRs and handback.
 - Review pushed heads against the brief, full diff and evidence. Fix and recheck. Report PRs, SHAs, checks, verdict and blockers.
 - Open draft PRs against main assigned to Aryan Binazir. Honor Ar’s holds. Ready and merge only through Rocket’s merge gate. Ask Ar before changing scope. No tickets or deployments.
+- T3: Settle your thread once merged, verified and unwatched.
