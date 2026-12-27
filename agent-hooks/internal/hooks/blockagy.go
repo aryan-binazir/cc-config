@@ -12,7 +12,6 @@ import (
 
 var blockAgy = hook{
 	name:      "block-agy",
-	phase:     "pre",
 	checkCall: checkAgy,
 }
 

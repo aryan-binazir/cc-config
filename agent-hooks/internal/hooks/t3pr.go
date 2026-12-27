@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-var t3PRPush = hook{name: "t3-pr-push", phase: "pre", checkCall: func(c *ctx) string {
+var t3PRPush = hook{name: "t3-pr-push", checkCall: func(c *ctx) string {
 	args := c.call.t3PR
 	if args == nil || args["environmentId"] != nil || string(args["private"]) == "true" {
 		return ""

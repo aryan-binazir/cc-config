@@ -4,7 +4,7 @@ description: On explicit $maintenance requests, find refactors and merge worthwh
 disable-model-invocation: true
 ---
 
-Target `main` only. Exclude production, including auto-deploys. Ask Ar before scope or behavior changes and irreversible decisions.
+Resolve links from this skill’s real directory. Target `main` only. Exclude production, including auto-deploys. Ask Ar before scope or behavior changes and irreversible decisions.
 
 1. **Scan.** Refresh `main`. Follow [$mattpocock-skills:improve-codebase-architecture](../../sym_linked/improve-codebase-architecture/SKILL.md) through its report. Triage every candidate.
 2. **Delegate.** Record each branch before dispatch. One subagent per candidate. Serialize overlaps. Each follows [$ask-adversary-in-block](../ask-adversary-in-block/SKILL.md) with evidence, questions and “Is this worthwhile?” Return a justified skip or implement in an isolated worktree.

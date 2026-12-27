@@ -1,7 +1,7 @@
 # agent-hooks
 
-One Go binary that enforces agent guardrails as `PreToolUse` and `PostToolUse`
-hooks in Claude Code, Codex, and the Antigravity CLI (agy). It parses each
+One Go binary that enforces agent guardrails as a `PreToolUse`
+hook in Claude Code, Codex, and the Antigravity CLI (agy). It parses each
 shell command with [mvdan.cc/sh](https://pkg.go.dev/mvdan.cc/sh/v3/syntax), so it
 sees every command inside pipelines, subshells, `$(...)`, here-documents,
 `bash -c` strings, `eval`, and wrappers like `sudo`, `env`, and `timeout`.
@@ -24,7 +24,6 @@ delete its name there and run `make install`.
 | `commit-format` | `git commit` messages, and `--title` on `gh pr create` / `gh pr edit`, that don't match `type(PROJECT): description`, or whose type differs from the branch's first commit | `commit-format` |
 | `no-secrets-commit` | `git add` / `git commit -a` staging, or `git commit` recording from the index, `.env*`, keys, certificates, `credentials*.json`, or `settings.local.json` | `secrets` |
 | `destructive-git` | `git push --force`; `rm -r` of `/`, `~`, or a repository root, including a bare `*` there; `git clean`, `reset --hard`, `checkout -- .`, `checkout -f`, `switch --discard-changes`, or `worktree remove --force` that would discard uncommitted work or a submodule's repository; a twice-forced `worktree remove` of a locked worktree; `git stash clear` while stashes exist | `destructive` |
-| `rg-replace-flag` | Nothing. After `rg -r`, it adds a note that `-r` means `--replace` (Claude Code and Codex only) | n/a |
 
 To let one command through, put the override at its front:
 `AGENT_HOOKS_ALLOW=production git push origin production`. Exporting it
@@ -107,14 +106,15 @@ make uninstall   # remove the entries again
 ```
 
 `agent-hooks install` edits these files in place. It keeps their other settings
-and writes a `.bak-<timestamp>` copy before any change. It also points any old
-`block-agy.sh` entry under Claude Code's or Codex's `PreToolUse` or
-`PostToolUse` at agent-hooks instead.
+and writes a `.bak-<timestamp>` copy before any change. On Claude Code and
+Codex, it replaces legacy `block-agy.sh` pre hooks and removes old
+`agent-hooks post` and `block-agy.sh` handlers from `PostToolUse`. Until
+you reinstall, the old `post` command exits successfully without advice.
 
-- **Claude Code** (`~/.claude/settings.json`): `PreToolUse` and `PostToolUse`, for `Bash`. The pre hook also matches T3 PR creation.
-- **Codex** (`~/.codex/hooks.json`): the same entries. Codex runs a hook only after
-  you trust it, and the trust is tied to the entry: after the first install, or
-  after an install that changes the entry, open Codex, run `/hooks`, and approve both entries.
+- **Claude Code** (`~/.claude/settings.json`) runs `PreToolUse` for `Bash` and T3 PR creation.
+- **Codex** (`~/.codex/hooks.json`) uses the same matchers. Open `/hooks` in
+  Codex to approve new or changed entries. Removing a post handler can shift
+  the indices of other post hooks, so check their trust status after upgrading.
 - **agy** (`~/.gemini/config/hooks.json`): a hook named `agent-hooks` with a
   `PreToolUse` entry matching `run_command`, `manage_task`, direct T3 PR creation,
   T3 `tool_call` and `call_mcp_tool`. agy's `PostToolUse` can't add
@@ -124,7 +124,6 @@ and writes a `.bak-<timestamp>` copy before any change. It also points any old
 
 - **Claude Code and Codex**: the payload is `{tool_name, tool_input, cwd, …}` on stdin.
   - A block exits 2 with the reason on stderr.
-  - Advice is `{"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": …}}` on stdout.
   - Shell commands arrive in `tool_input.command` (a string or an argv array), `.cmd`, or `.chars`.
   - Codex 0.171 sends the shell as `Bash`, including commands nested in code mode. It never sends `write_stdin` to hooks, so input typed into a running terminal isn't checked there.
 - **agy** (`pre --agy`): the payload is camelCase, `{toolCall: {name: "run_command", args: {CommandLine, Cwd}}, …}`.
@@ -158,9 +157,9 @@ make test    # go test ./...
 make check   # gofmt, go vet, tests, binary latency, benchmarks
 ```
 
-`main` only dispatches: `pre` and `post` are `hooks.Command`, which parses the
-flags, reads the payload, and owns the 8 s deadline; `install` and `uninstall`
-are `internal/install`. Tests run each hook through the package's `decide` with
+`main` dispatches `pre` to `hooks.Command`, which parses the flags, reads the
+payload, and owns the 8 s deadline. `internal/install` handles `install` and
+`uninstall`. Tests run each hook through the package's `decide` with
 real payloads. The binary tests pin the exact bytes of usage errors, the
 deadline answer, and agy's allow answers. Git hooks run against temporary
 repositories cloned from a local bare remote that has a `production` branch,

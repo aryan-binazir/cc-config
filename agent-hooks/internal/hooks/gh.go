@@ -176,7 +176,7 @@ func (g *ghCmd) request() (method, endpoint string) {
 	return method, path.Clean("/" + endpoint)
 }
 
-var draftPrs = hook{name: "draft-prs", phase: "pre", check: func(_ *ctx, inv shell.Invocation) string {
+var draftPrs = hook{name: "draft-prs", check: func(_ *ctx, inv shell.Invocation) string {
 	pr := parseGh(inv)
 	switch {
 	case pr == nil || pr.path != "pr create":
@@ -189,21 +189,21 @@ var draftPrs = hook{name: "draft-prs", phase: "pre", check: func(_ *ctx, inv she
 	return ""
 }}
 
-var prAssignee = hook{name: "pr-assignee", phase: "pre", check: func(_ *ctx, inv shell.Invocation) string {
+var prAssignee = hook{name: "pr-assignee", check: func(_ *ctx, inv shell.Invocation) string {
 	if pr := parseGh(inv); pr != nil && pr.path == "pr create" && !pr.given("--assignee") {
 		return "Assign PRs when you create them: add --assignee @me, or --assignee <login> for someone else."
 	}
 	return ""
 }}
 
-var mergeHeadMatch = hook{name: "merge-head-match", phase: "pre", check: func(_ *ctx, inv shell.Invocation) string {
+var mergeHeadMatch = hook{name: "merge-head-match", check: func(_ *ctx, inv shell.Invocation) string {
 	if pr := parseGh(inv); pr != nil && pr.path == "pr merge" && !pr.has("--disable-auto") && !pr.given("--match-head-commit") {
 		return "Pin the merge to the commit you verified: add --match-head-commit <sha> (gh pr view <pr> --json headRefOid -q .headRefOid)."
 	}
 	return ""
 }}
 
-var noAdminMerge = hook{name: "no-admin-merge", phase: "pre", check: func(_ *ctx, inv shell.Invocation) string {
+var noAdminMerge = hook{name: "no-admin-merge", check: func(_ *ctx, inv shell.Invocation) string {
 	cmd := parseGh(inv)
 	switch {
 	case cmd == nil:

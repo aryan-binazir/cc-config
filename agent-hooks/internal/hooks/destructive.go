@@ -14,7 +14,7 @@ import (
 
 const discardAdvice = "Commit or stash them first; if the user asked to throw them away, rerun with AGENT_HOOKS_ALLOW=destructive."
 
-var destructiveGit = hook{name: "destructive-git", phase: "pre", override: "destructive", check: func(c *ctx, inv shell.Invocation) string {
+var destructiveGit = hook{name: "destructive-git", override: "destructive", check: func(c *ctx, inv shell.Invocation) string {
 	if inv.Name() == "rm" {
 		return checkRm(c, inv)
 	}

@@ -18,7 +18,7 @@ choosing verification skills and reviewing drafts.
 ## Hooks
 
 [`agent-hooks/`](agent-hooks/README.md) is one Go binary that enforces agent
-guardrails as `PreToolUse`/`PostToolUse` hooks in Claude Code, Codex, and the
+guardrails as `PreToolUse` hooks in Claude Code, Codex, and the
 Antigravity CLI. It blocks agents from launching agy, and it enforces draft
 and assigned PRs, safe merges, commit-message and PR-title format, and no
 secrets, production pushes, or destructive git. Ar runs `make -C agent-hooks install` to build it

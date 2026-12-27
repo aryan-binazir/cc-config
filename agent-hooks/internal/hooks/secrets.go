@@ -27,7 +27,7 @@ func isSecret(p string) bool {
 	return false
 }
 
-var noSecretsCommit = hook{name: "no-secrets-commit", phase: "pre", override: "secrets", check: func(c *ctx, inv shell.Invocation) string {
+var noSecretsCommit = hook{name: "no-secrets-commit", override: "secrets", check: func(c *ctx, inv shell.Invocation) string {
 	g := c.parseGit(inv)
 	if g == nil {
 		return ""

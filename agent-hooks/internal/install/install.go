@@ -55,8 +55,8 @@ func Install(p Paths, bin string, now time.Time) ([]string, error) {
 	wire := func(root *object) (bool, error) {
 		before := encode(root)
 		hooks := hooksOf(root)
-		upsert(hooks, "PreToolUse", command("pre"))
-		upsert(hooks, "PostToolUse", command("post"))
+		upsertPre(hooks, command("pre"))
+		strip(hooks, []string{"PostToolUse"})
 		return encode(root) != before, nil
 	}
 	return apply(now, []edit{
@@ -81,7 +81,7 @@ func Uninstall(p Paths, now time.Time) ([]string, error) {
 	unwire := func(root *object) (bool, error) {
 		v, _ := root.get("hooks")
 		hooks, ok := v.(*object)
-		if !ok || !strip(hooks) {
+		if !ok || !strip(hooks, hooks.keys) {
 			return false, nil
 		}
 		if len(hooks.keys) == 0 {
@@ -262,16 +262,14 @@ func hooksOf(root *object) *object {
 	return hooks
 }
 
-// upsert never moves a group or handler: Codex keys hook trust by group and
+// upsertPre never moves a group or handler: Codex keys hook trust by group and
 // handler index.
-func upsert(hooks *object, event, command string) {
+func upsertPre(hooks *object, command string) {
+	const event = "PreToolUse"
 	v, _ := hooks.get(event)
 	groups, _ := v.([]any)
 	const pr = `mcp__t3[-_]code__pull_request_create|mcp__codex_apps__t3_code_pull_request_create|t3-code[.]pull_request_create`
-	matcher := "Bash"
-	if event == "PreToolUse" {
-		matcher += "|" + pr
-	}
+	const matcher = "Bash|" + pr
 	placed, sharedBash, prOnly := false, false, false
 	for _, g := range groups {
 		group, _ := g.(*object)
@@ -292,7 +290,7 @@ func upsert(hooks *object, event, command string) {
 		}
 		m, _ := group.get("matcher")
 		switch {
-		case event == "PreToolUse" && m == pr:
+		case m == pr:
 			prOnly = true
 		case mine == len(handlers):
 			group.set("matcher", matcher)
@@ -304,14 +302,14 @@ func upsert(hooks *object, event, command string) {
 	// A shared Bash matcher must not start running other handlers for T3.
 	if !placed && !sharedBash {
 		groups = append(groups, group(matcher, command))
-	} else if !placed && event == "PreToolUse" && !prOnly {
+	} else if !placed && !prOnly {
 		groups = append(groups, group(pr, command))
 	}
 	hooks.set(event, groups)
 }
 
-func strip(hooks *object) (removedAny bool) {
-	for _, event := range append([]string(nil), hooks.keys...) {
+func strip(hooks *object, events []string) (removedAny bool) {
+	for _, event := range append([]string(nil), events...) {
 		v, _ := hooks.get(event)
 		groups, ok := v.([]any)
 		if !ok {

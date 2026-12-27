@@ -34,7 +34,6 @@ type Result struct {
 
 type hook struct {
 	name      string
-	phase     string
 	override  string
 	check     func(*ctx, shell.Invocation) string
 	checkCall func(*ctx) string
@@ -44,7 +43,6 @@ var catalog = []hook{
 	blockAgy,
 	t3PRPush, draftPrs, prAssignee, prBody, noAdminMerge, mergeHeadMatch,
 	commitFormat, noSecretsCommit, destructiveGit, noProduction,
-	rgReplaceFlag,
 }
 
 const (
@@ -118,6 +116,13 @@ func decide(o Options) (res Result) {
 			}
 		}
 	}()
+	// Older installations still invoke post until the next install.
+	if o.Phase == "post" {
+		if o.Agy {
+			return Result{Stdout: "{}"}
+		}
+		return Result{}
+	}
 	c := newCtx(decode(o.Stdin), o)
 	if c.call.agy {
 		o.Agy = true
@@ -125,11 +130,11 @@ func decide(o Options) (res Result) {
 	var messages []string
 	var selected []hook
 	for _, h := range catalog {
-		if h.phase == o.Phase && (len(o.Only) == 0 || slices.Contains(o.Only, h.name)) {
+		if len(o.Only) == 0 || slices.Contains(o.Only, h.name) {
 			selected = append(selected, h)
 		}
 	}
-	if o.Phase == "pre" && slices.ContainsFunc(selected, func(h hook) bool { return h.check != nil }) && c.unreadCouldBeGuarded() {
+	if slices.ContainsFunc(selected, func(h hook) bool { return h.check != nil }) && c.unreadCouldBeGuarded() {
 		messages = append(messages, "[agent-hooks: unparsed] "+unparsedMessage)
 		c.blocked = true
 	}
@@ -193,20 +198,14 @@ func allows(inv shell.Invocation, name string) bool {
 func respond(o Options, messages []string) Result {
 	text := strings.Join(messages, "\n\n")
 	switch {
-	case o.Phase == "pre" && o.Agy:
+	case o.Agy:
 		decision := map[string]string{"decision": "allow"}
 		if text != "" {
 			decision = map[string]string{"decision": "deny", "reason": text}
 		}
 		return Result{Stdout: mustJSON(decision)}
-	case o.Phase == "pre" && text != "":
+	case text != "":
 		return Result{Exit: 2, Stderr: text}
-	case o.Phase == "post" && o.Agy:
-		return Result{Stdout: "{}"}
-	case o.Phase == "post" && text != "":
-		return Result{Stdout: mustJSON(map[string]any{
-			"hookSpecificOutput": map[string]string{"hookEventName": "PostToolUse", "additionalContext": text},
-		})}
 	}
 	return Result{}
 }

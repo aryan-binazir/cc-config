@@ -187,18 +187,17 @@ func TestInstallWiresEachHarness(t *testing.T) {
 		t.Fatalf("changed: %v", changed)
 	}
 	claude := decode(t, read(t, p.Claude))
-	for event, arg := range map[string]string{"PreToolUse": "pre", "PostToolUse": "post"} {
-		hs := handlers(t, claude, event)
-		if len(hs) != 1 || hs[0]["command"] != "'"+bin+"' "+arg || !matches(hs[0], "Bash") || matches(hs[0], "mcp__t3-code__pull_request_create") != (event == "PreToolUse") || hs[0]["type"] != "command" {
-			t.Errorf("claude %s: %v", event, hs)
-		}
+	if hs := handlers(t, claude, "PreToolUse"); len(hs) != 1 || hs[0]["command"] != "'"+bin+"' pre" || !matches(hs[0], "Bash") || !matches(hs[0], "mcp__t3-code__pull_request_create") || hs[0]["type"] != "command" {
+		t.Errorf("claude pre: %v", hs)
 	}
 	codex := decode(t, read(t, p.Codex))
 	if hs := handlers(t, codex, "PreToolUse"); len(hs) != 1 || hs[0]["command"] != "'"+bin+"' pre" || !matches(hs[0], "Bash") || !matches(hs[0], "mcp__t3_code__pull_request_create") || matches(hs[0], "mcp__other__pull_request_create") {
 		t.Errorf("codex pre: %v", hs)
 	}
-	if hs := handlers(t, codex, "PostToolUse"); len(hs) != 1 || hs[0]["command"] != "'"+bin+"' post" {
-		t.Errorf("codex post: %v", hs)
+	for _, cfg := range []map[string]any{claude, codex} {
+		if _, ok := cfg["hooks"].(map[string]any)["PostToolUse"]; ok {
+			t.Errorf("unexpected post hook: %v", cfg)
+		}
 	}
 	agy := decode(t, read(t, p.Agy))
 	want := map[string]any{"agent-hooks": map[string]any{"PreToolUse": []any{map[string]any{
@@ -582,5 +581,30 @@ func TestSharedRegexMatcherCountsAsBash(t *testing.T) {
 	}
 	if pre := decode(t, read(t, p.Codex))["hooks"].(map[string]any)["PreToolUse"].([]any); len(pre) != 2 || matches(pre[1].(map[string]any), "Bash") {
 		t.Errorf("appended a duplicate group: %v", pre)
+	}
+}
+
+func TestInstallRetiresPostHooks(t *testing.T) {
+	const old = `{"hooks":{"PostToolUse":[
+		{"matcher":"Bash","hooks":[{"command":"'/old/agent-hooks' post"}]},
+		{"matcher":"Edit","hooks":[{"command":"lint"},{"command":"bash ~/.claude/hooks/block-agy.sh"},{"command":"'/old/agent-hooks' post"},{"command":"format"}]},
+		{"matcher":"Write","hooks":[{"command":"'/old/agent-hooks' post --only=custom"}]}
+	]}}`
+	p := setup(t, old, old, "")
+	if _, err := Install(p, bin, now); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{p.Claude, p.Codex} {
+		got := decode(t, read(t, path))["hooks"].(map[string]any)["PostToolUse"]
+		want := decode(t, `{"groups":[
+			{"matcher":"Edit","hooks":[{"command":"lint"},{"command":"format"}]},
+			{"matcher":"Write","hooks":[{"command":"'/old/agent-hooks' post --only=custom"}]}
+		]}`)["groups"]
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%s post hooks: %v", path, got)
+		}
+	}
+	if changed, err := Install(p, bin, now); err != nil || len(changed) != 0 {
+		t.Fatalf("reinstall: %v, %v", changed, err)
 	}
 }
