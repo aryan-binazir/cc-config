@@ -30,7 +30,7 @@ Read full spec, instructions, code, tests, docs and Git state until behavior, bo
 
 ## 2. Align
 
-Resolve questions from the repo. Ask about remaining material decisions in one batch. State reversible assumptions and choose obvious public test boundaries. Ask before changing agreed scope or behavior, making irreversible decisions or touching live data, production or other branches.
+Resolve questions from the repo. Use `codebase-design` when adding or restructuring modules. Ask about remaining material decisions in one batch. State reversible assumptions and choose obvious public test boundaries. Ask before changing agreed scope or behavior, making irreversible decisions or touching live data, production or other branches.
 
 ## 3. Implement
 
