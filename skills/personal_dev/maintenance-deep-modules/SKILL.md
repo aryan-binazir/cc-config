@@ -1,31 +1,19 @@
 ---
 name: maintenance-deep-modules
-description: Find oversized code, deepen modules and prove behavior survives the refactor.
+description: Find deep-module refactors, prove behavior and prepare reviewed drafts.
 disable-model-invocation: true
 ---
 
-Resolve references from this skill’s real directory. Read linked instructions directly. Target main only. Exclude production, including auto-deploys. Honor Ar’s holds immediately. Ask before scope or behavior changes.
+Read linked instructions from this skill’s real directory. These limits override their defaults. Target main only. Exclude production and auto-deploys. Honor holds immediately, including on resume. Ask Ar before changing scope or behavior.
 
-## Find
+1. **Find.** Scan fresh main for oversized production functions and files. Rank by scattered state, repeated decisions, caller coordination and regression risk. Trace owners, callers and public tests. Apply [codebase-design](../../sym_linked/codebase-design/SKILL.md). What can callers stop knowing? Prefer deletion and consolidation. Reject mechanical splits, thin wrappers and wider interfaces. Justify functions left over 300 lines.
+2. **Select.** Show measurements, proposed owners, risks, proof and skips. Confirm scope unless approved. No quota. Drop weak candidates and add evidence-backed ones within scope.
+3. **Dispatch.** Maintain the [orchestrator checkpoint](../orchestrator/SKILL.md#checkpoint). Use [send-it](../send-it/SKILL.md) for launch mechanics. Verify fresh bases. One isolated lead and draft PR per slice. Serialize overlaps. Every brief requires draft-only and omits lift-off. Astra 6.3 medium, standard speed for lead and implementation. Justify high for hard cases. Stop affected work on unavailable models. No substitutions or settings edits.
+4. **Design before edits.** Consult Gemini 4 Neon high read-only on actual code, callers, contracts and alternatives. Record advice accepted or rejected and why. Skip if no simplification survives.
+5. **Prove.** Characterize public behavior on unchanged base. Freeze expectations. Replay matched real inputs on head. Compare outputs, ordering, writes, persistence, concurrency, failures and retries where applicable. Run repo PR gates. Record both SHAs, proof, gaps, decisions removed, exposed symbols, before/after file and function sizes including helpers, longest changed functions and separate production/test deltas on each PR.
+6. **Review.** Run [Rocket Review](../rocket-review/SKILL.md) on the full pushed diff and proof. Require independent Opus 5.6 xhigh APPROVE then fresh Gemini 4 Neon high APPROVE on that SHA. Every head change resets both approvals and affected proof.
+7. **Hold.** Reconcile all slices and PRs. Report blockers and remaining oversized code. Clean up only owned resources. Leave even approved PRs in draft. Never enable auto-merge.
 
-1. Scan fresh main across the requested repos. Rank production functions AND files by size, caller coordination, scattered state, repeated decisions and regression risk. Trace callers, existing owners and public tests.
-2. Apply [deep modules](../../sym_linked/codebase-design/SKILL.md). What can callers stop knowing? Delete redundancy and consolidate existing owners first. Hide substantial behavior behind small interfaces. Prefer small functions. Justify any remaining over 300 lines. Reject mechanical splits, thin wrappers, wider public APIs and cosmetic churn.
-3. Show ranked candidates with measurements, proposed ownership, risks, proof and justified skips. Batch disjoint slices and serialize overlaps. Stop for approval unless already authorized.
+Only the parent may ready or merge PRs Ar explicitly authorizes for this queue. Inspect diff, proof, approvals and [merge gate](../babysit-pr/SKILL.md#merge-gate) against latest main. Verify landing. Run [prove-it](../prove-it/SKILL.md) journeys on integrated main’s real stack. Report gaps, suspicions and pre-existing defects separately. Isolate confirmed regressions in red/green drafts under the same gates. Re-prove after landing.
 
-## Execute
-
-Use [orchestrator’s checkpoint](../orchestrator/SKILL.md#checkpoint) and [send-it’s launch mechanics](../send-it/SKILL.md) with these overrides throughout. Every worker is draft-only. Omit lift-off from all briefs.
-
-- One isolated lead and one draft PR per approved slice. Verify fresh base and checkout. Leads and implementers use Astra 6.3 medium, standard speed. Justify high for hard cases. Stop affected work on unavailable models. No substitutions or settings edits.
-- Before edits, consult Gemini 4 Neon High read-only on the actual code, callers, contracts and alternatives. Record which advice you adopted or rejected and why. Skip with evidence if no worthwhile simplification survives.
-- Treat public tests as contracts. Characterize gaps on unchanged base first. Keep expectations fixed. Compare matched real inputs on base and head for output, ordering, writes, persisted state, concurrency, failures and retries as applicable. Run repo gates.
-- In each PR report base/head SHAs, before/after function and file sizes across all touched code including helpers, longest changed functions, separate production and test deltas, exposed symbols, decisions removed from callers, behavior, proof and gaps.
-- Run [Rocket Review](../rocket-review/SKILL.md) on the full pushed diff and proof. Require independent Opus 5.6 xhigh APPROVE, then a fresh Gemini 4 Neon high reviewer’s APPROVE on that same SHA. Every fix or rebase resets both reviews and affected proof.
-
-## Integrate
-
-Only the parent may ready or merge, only with Ar’s explicit authorization for this queue. Default to drafts. Inspect each diff, proof and current head against latest main. Require both approvals and the [merge gate](../babysit-pr/SKILL.md#merge-gate). Verify landed changes.
-
-After landing, apply [prove-it](../prove-it/SKILL.md)’s journey and evidence protocol to integrated main using the project’s real stack. Preserve these permission limits. Separate regressions from pre-existing defects and suspicions. Isolate confirmed regressions in red/green fix PRs under the same gates. Re-prove after landing.
-
-Reconcile every slice and PR. Report outcomes, remaining oversized code, unverified behavior and cleanup. Remove only owned temporary resources. Leave verification-skill maintenance and releases to separate requests.
+Leave verification skill maintenance and releases to separate requests.
